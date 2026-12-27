@@ -1,0 +1,911 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Consolidation",
+    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G0: the module, groups, chart and mapping.",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/erp-consolidation/dashboard": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_GetDashboard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_ListGroups",
+        "parameters": [
+          {
+            "name": "activeOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroupDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_CreateGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGroup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_GetGroup",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_UpdateGroup",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_DeleteGroup",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/chart": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_ListChart",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroupAccountDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_CreateAccount",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAccountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/chart/{account}": {
+      "put": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_UpdateAccount",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAccountDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_DeleteAccount",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/mapping": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_ListMappings",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MappingDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_SetMapping",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMapping"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/mapping/{id}": {
+      "delete": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_DeleteMapping",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountEdit": {
+        "required": [
+          "version",
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "input": {
+            "$ref": "#/components/schemas/AccountInput"
+          }
+        }
+      },
+      "AccountInput": {
+        "required": [
+          "code",
+          "nameEn",
+          "nameAr",
+          "type",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DashboardDto": {
+        "required": [
+          "generatedAt",
+          "tiles"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTileDto"
+            }
+          }
+        }
+      },
+      "DashboardTileDto": {
+        "required": [
+          "code",
+          "titleEn",
+          "titleAr",
+          "value",
+          "drillTo"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "drillTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "GroupAccountDto": {
+        "required": [
+          "id",
+          "groupCode",
+          "code",
+          "nameEn",
+          "nameAr",
+          "type",
+          "isActive",
+          "mappedAccounts",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "groupCode": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "mappedAccounts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GroupDto": {
+        "required": [
+          "id",
+          "code",
+          "nameEn",
+          "nameAr",
+          "currency",
+          "parentCompany",
+          "isActive",
+          "members",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "parentCompany": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMemberDto"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GroupEdit": {
+        "required": [
+          "version",
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "input": {
+            "$ref": "#/components/schemas/GroupInput"
+          }
+        }
+      },
+      "GroupInput": {
+        "required": [
+          "code",
+          "nameEn",
+          "nameAr",
+          "currency",
+          "parentCompany",
+          "members",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parentCompany": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberInput"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GroupMemberDto": {
+        "required": [
+          "companyCode",
+          "nameEn",
+          "nameAr",
+          "baseCurrency",
+          "sharePercent",
+          "isParent"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "baseCurrency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sharePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "isParent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MappingDto": {
+        "required": [
+          "id",
+          "groupCode",
+          "companyCode",
+          "memberAccount",
+          "groupAccountCode",
+          "groupAccountNameEn",
+          "groupAccountNameAr"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "groupCode": {
+            "type": "string"
+          },
+          "companyCode": {
+            "type": "string"
+          },
+          "memberAccount": {
+            "type": "string"
+          },
+          "groupAccountCode": {
+            "type": "string"
+          },
+          "groupAccountNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "groupAccountNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MappingInput": {
+        "required": [
+          "companyCode",
+          "memberAccount",
+          "groupAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "memberAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "groupAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MemberInput": {
+        "required": [
+          "companyCode",
+          "sharePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sharePercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "NewAccount": {
+        "required": [
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "input": {
+            "$ref": "#/components/schemas/AccountInput"
+          }
+        }
+      },
+      "NewGroup": {
+        "required": [
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "input": {
+            "$ref": "#/components/schemas/GroupInput"
+          }
+        }
+      },
+      "NewMapping": {
+        "required": [
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "input": {
+            "$ref": "#/components/schemas/MappingInput"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "OAuth2": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:5090/connect/authorize",
+            "tokenUrl": "http://localhost:5090/connect/token",
+            "scopes": {
+              "openid": "User identity",
+              "profile": "User profile",
+              "email": "User email",
+              "api": "Access to Modular WebApi",
+              "offline_access": "Refresh token"
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "OAuth2": [
+        "openid",
+        "profile",
+        "email",
+        "api"
+      ]
+    }
+  ],
+  "tags": [
+    {
+      "name": "Consolidation"
+    }
+  ]
+}

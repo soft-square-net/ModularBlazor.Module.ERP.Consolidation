@@ -1,0 +1,71 @@
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Chart;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Groups;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Mapping;
+
+namespace ModularBlazor.Module.ERP.Consolidation.Web.Endpoints;
+
+/// <summary>Groups of companies, each group's own chart of accounts, and the mapping of member companies' accounts to it.</summary>
+public static class GroupEndpoints
+{
+    public sealed record NewGroup(GroupInput Input);
+    public sealed record GroupEdit(int Version, GroupInput Input);
+    public sealed record NewAccount(AccountInput Input);
+    public sealed record AccountEdit(int Version, AccountInput Input);
+    public sealed record NewMapping(MappingInput Input);
+
+    public static void Map(IEndpointRouteBuilder group)
+    {
+        group.MapGet("/", ListAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListGroups");
+        group.MapGet("/{code}", GetAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_GetGroup");
+        group.MapPost("/", CreateAsync).RequirePermission(ConsolidationPermissions.GroupsWrite).WithName("Consolidation_CreateGroup");
+        group.MapPut("/{code}", UpdateAsync).RequirePermission(ConsolidationPermissions.GroupsWrite).WithName("Consolidation_UpdateGroup");
+        group.MapDelete("/{code}", DeleteAsync).RequirePermission(ConsolidationPermissions.GroupsWrite).WithName("Consolidation_DeleteGroup");
+
+        group.MapGet("/{code}/chart", ListChartAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListChart");
+        group.MapPost("/{code}/chart", CreateAccountAsync).RequirePermission(ConsolidationPermissions.ChartWrite).WithName("Consolidation_CreateAccount");
+        group.MapPut("/{code}/chart/{account}", UpdateAccountAsync).RequirePermission(ConsolidationPermissions.ChartWrite).WithName("Consolidation_UpdateAccount");
+        group.MapDelete("/{code}/chart/{account}", DeleteAccountAsync).RequirePermission(ConsolidationPermissions.ChartWrite).WithName("Consolidation_DeleteAccount");
+
+        group.MapGet("/{code}/mapping", ListMappingsAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListMappings");
+        group.MapPost("/{code}/mapping", SetMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_SetMapping");
+        group.MapDelete("/{code}/mapping/{id:int}", DeleteMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_DeleteMapping");
+    }
+
+    /// <param name="activeOnly">Only groups that are switched on.</param>
+    private static async Task<Results<Ok<IReadOnlyList<GroupDto>>, ProblemHttpResult>> ListAsync(ISender sender, CancellationToken ct, bool activeOnly = false) =>
+        (await sender.Send(new ListGroupsQuery(activeOnly), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<GroupDto>, ProblemHttpResult>> GetAsync(string code, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new GetGroupQuery(code), ct)).ToOkResult();
+
+    private static async Task<Results<Created<GroupDto>, ProblemHttpResult>> CreateAsync(NewGroup b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new CreateGroupCommand(b.Input), ct)).ToCreatedResult(x => $"groups/{x.Code}");
+
+    private static async Task<Results<Ok<GroupDto>, ProblemHttpResult>> UpdateAsync(string code, GroupEdit b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new UpdateGroupCommand(code, b.Version, b.Input), ct)).ToOkResult();
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAsync(string code, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new DeleteGroupCommand(code), ct)).ToNoContentResult();
+
+    private static async Task<Results<Ok<IReadOnlyList<GroupAccountDto>>, ProblemHttpResult>> ListChartAsync(string code, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ListChartQuery(code), ct)).ToOkResult();
+
+    private static async Task<Results<Created<GroupAccountDto>, ProblemHttpResult>> CreateAccountAsync(string code, NewAccount b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new CreateAccountCommand(code, b.Input), ct)).ToCreatedResult(x => $"groups/{x.GroupCode}/chart/{x.Code}");
+
+    private static async Task<Results<Ok<GroupAccountDto>, ProblemHttpResult>> UpdateAccountAsync(string code, string account, AccountEdit b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new UpdateAccountCommand(code, account, b.Version, b.Input), ct)).ToOkResult();
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAccountAsync(string code, string account, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new DeleteAccountCommand(code, account), ct)).ToNoContentResult();
+
+    /// <param name="company">Only this member company's rows.</param>
+    private static async Task<Results<Ok<IReadOnlyList<MappingDto>>, ProblemHttpResult>> ListMappingsAsync(string code, ISender sender, CancellationToken ct, string? company = null) =>
+        (await sender.Send(new ListMappingsQuery(code, company), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<MappingDto>, ProblemHttpResult>> SetMappingAsync(string code, NewMapping b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new SetMappingCommand(code, b.Input), ct)).ToOkResult();
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteMappingAsync(string code, int id, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new DeleteMappingCommand(code, id), ct)).ToNoContentResult();
+}

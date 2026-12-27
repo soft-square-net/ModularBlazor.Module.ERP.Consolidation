@@ -1,0 +1,233 @@
+@page "/erp-consolidation/groups"
+@inherits ConsolidationPageBase
+@using System.Globalization
+@using System.Net.Http.Json
+
+@* Groups of companies: the list is MudTail's data table; the detail card, the member rows and the form are plain markup (MudTail has no form or member-list component). *@
+
+<PageHeader Title="@L["Groups"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter">
+      <button type="button" id="rp-new" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="NewGroup" disabled="@Busy">@L["New group"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-groups-card">
+    <MudTailDataTable @ref="_table" Columns="Columns" OnRowClick="OpenAsync" EmptyText="@L["No groups."]" />
+    <div class="rp-toolbar"><span class="rp-muted" id="rp-count">@L["{0} groups", _count]</span></div>
+  </section>
+
+  @if (_group is { } g && _form is null)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-group-card">
+      <h2 class="mud-typography mud-typography-h6">@g.Code - @Name(g.NameEn, g.NameAr) - <span id="rp-group-status">@(g.IsActive ? L["Active"] : L["Switched off"])</span></h2>
+      <dl class="rp-facts">
+        <div><dt>@L["Currency"]</dt><dd id="rp-group-currency">@g.Currency</dd></div>
+        <div><dt>@L["Parent company"]</dt><dd id="rp-group-parent">@g.ParentCompany</dd></div>
+      </dl>
+      <h3 class="mud-typography mud-typography-subtitle1">@L["Member companies"]</h3>
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-members">
+          <thead><tr><th>@L["Company"]</th><th>@L["Currency"]</th><th class="rp-num">@L["Share (%)"]</th></tr></thead>
+          <tbody>
+            @foreach (var m in g.Members)
+            {
+              <tr data-member="@m.CompanyCode">
+                <td>@m.CompanyCode - @Name(m.NameEn ?? "", m.NameAr ?? "")@(m.IsParent ? $" ({L["parent"]})" : "")</td>
+                <td>@(m.BaseCurrency ?? "-")</td>
+                <td class="rp-num"><bdi dir="ltr">@m.SharePercent.ToString("0.##", CultureInfo.InvariantCulture)</bdi></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="rp-row-actions">
+        <button type="button" id="rp-group-edit" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="() => EditGroup(g)" disabled="@Busy">@L["Edit"]</button>
+        <button type="button" id="rp-group-delete" class="mud-button-root mud-button-text mud-button-error mud-button-medium" @onclick="() => DeleteAsync(g)" disabled="@Busy">@L["Delete"]</button>
+        <a href="erp-consolidation/chart" class="mud-button-root mud-button-text mud-button-primary mud-button-medium">@L["Chart of accounts"]</a>
+        <a href="erp-consolidation/mapping" class="mud-button-root mud-button-text mud-button-primary mud-button-medium">@L["Account mapping"]</a>
+      </div>
+    </section>
+  }
+
+  @if (_form is { } f)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-group-form-card">
+      <h2 class="mud-typography mud-typography-h6">@(f.Code is null ? L["New group"] : L["Edit group"])</h2>
+      <form id="rp-group-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <div class="rp-form">
+          <label class="rp-field">@L["Code"]<input id="rp-g-code" class="mud-input-slot" dir="ltr" required maxlength="20" disabled="@(f.Code is not null)" @bind="f.NewCode" /></label>
+          <label class="rp-field">@L["Name (English)"]<input id="rp-g-name-en" class="mud-input-slot" dir="ltr" maxlength="200" @bind="f.NameEn" /></label>
+          <label class="rp-field">@L["Name (Arabic)"]<input id="rp-g-name-ar" class="mud-input-slot" dir="rtl" maxlength="200" @bind="f.NameAr" /></label>
+          <label class="rp-field">@L["Group currency"]<input id="rp-g-currency" class="mud-input-slot" dir="ltr" required maxlength="3" @bind="f.Currency" /></label>
+          <label class="rp-field">@L["Parent company"]
+            <select id="rp-g-parent" class="mud-input-slot" required @bind="f.Parent">
+              <option value="">@L["Choose a company"]</option>
+              @foreach (var m in f.Members.Where(m => m.Company.Length > 0))
+              {
+                <option value="@m.Company">@m.Company</option>
+              }
+            </select>
+          </label>
+          @if (f.Code is not null)
+          {
+            <label class="rp-field rp-check"><input id="rp-g-active" type="checkbox" @bind="f.IsActive" />@L["Active"]</label>
+          }
+        </div>
+        <h3 class="mud-typography mud-typography-subtitle1">@L["Member companies"]</h3>
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-member-rows">
+            <thead><tr><th>@L["Company"]</th><th class="rp-num">@L["Share (%)"]</th><th></th></tr></thead>
+            <tbody>
+              @foreach (var m in f.Members)
+              {
+                <tr>
+                  <td>
+                    <select class="mud-input-slot rp-m-company" required @bind="m.Company">
+                      <option value="">@L["Choose a company"]</option>
+                      @foreach (var c in _companies)
+                      {
+                        <option value="@c.Code">@($"{c.Code} - {Name(c.NameEn, c.NameAr)}")</option>
+                      }
+                    </select>
+                  </td>
+                  <td class="rp-num"><input class="mud-input-slot rp-m-share" type="number" step="0.01" min="0.01" max="100" dir="ltr" required @bind="m.Share" /></td>
+                  <td><button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small rp-m-remove" @onclick="() => f.Members.Remove(m)">@L["Remove"]</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="rp-row-actions">
+          <button type="button" id="rp-m-add" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="() => f.Members.Add(new MemberRow())">@L["Add a company"]</button>
+        </div>
+        <div class="rp-row-actions">
+          <button type="submit" id="rp-g-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _form = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    </section>
+  }
+</div>
+
+@code {
+  private sealed record Company(string Code, string NameEn, string NameAr);
+
+  private sealed class MemberRow
+  {
+    public string Company { get; set; } = "";
+    public decimal Share { get; set; } = 100m;
+  }
+
+  private sealed class GroupForm
+  {
+    public string? Code { get; set; }
+    public string NewCode { get; set; } = "";
+    public int Version { get; set; }
+    public string NameEn { get; set; } = "";
+    public string NameAr { get; set; } = "";
+    public string Currency { get; set; } = "";
+    public string Parent { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    public List<MemberRow> Members { get; set; } = [new()];
+  }
+
+  private List<Company> _companies = [];
+  private GroupDto? _group;
+  private GroupForm? _form;
+  private int _count;
+  private MudTailDataTable? _table;
+  private List<object>? _rows;
+
+  private IReadOnlyList<object> Columns =>
+  [
+    new { key = "code", title = L["Code"].Value, width = "140px" },
+    new { key = "name", title = L["Name"].Value },
+    new { key = "currency", title = L["Currency"].Value, width = "110px" },
+    new { key = "parent", title = L["Parent company"].Value, width = "150px" },
+    new { key = "members", title = L["Companies"].Value, width = "110px" },
+    new { key = "status", title = L["Status"].Value, width = "130px" },
+  ];
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+    {
+      await RunAsync(async () => _companies = await HttpClients.CreateClient(HttpClientNames.WebApi).GetFromJsonAsync<List<Company>>("api/erp-masterdata/companies") ?? []);
+      await LoadAsync();
+    }
+    if (_rows is { } rows && _table is not null)
+    {
+      _rows = null;
+      await _table.SetDataAsync(rows);
+    }
+  }
+
+  private async Task LoadAsync()
+  {
+    await RunAsync(async () =>
+    {
+      var list = await Api.ListGroupsAsync(null);
+      _count = list.Count;
+      _rows = [.. list.Select(g => (object)new
+      {
+        id = g.Code, code = g.Code, name = Name(g.NameEn, g.NameAr), currency = g.Currency, parent = g.ParentCompany,
+        members = g.Members.Count.ToString(CultureInfo.InvariantCulture), status = g.IsActive ? L["Active"].Value : L["Switched off"].Value,
+      })];
+    });
+  }
+
+  private async Task OpenAsync(string code)
+  {
+    _form = null;
+    await RunAsync(async () => _group = await Api.GetGroupAsync(code));
+  }
+
+  private void NewGroup() => (_group, _form) = (null, new GroupForm());
+
+  private void EditGroup(GroupDto g) =>
+    _form = new GroupForm
+    {
+      Code = g.Code, NewCode = g.Code, Version = g.Version, NameEn = g.NameEn, NameAr = g.NameAr, Currency = g.Currency, Parent = g.ParentCompany, IsActive = g.IsActive,
+      Members = [.. g.Members.Select(m => new MemberRow { Company = m.CompanyCode, Share = m.SharePercent })]
+    };
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } f) return;
+    var input = new GroupInput
+    {
+      Code = f.NewCode, NameEn = f.NameEn, NameAr = f.NameAr, Currency = f.Currency, ParentCompany = f.Parent, IsActive = f.IsActive,
+      Members = [.. f.Members.Where(m => m.Company.Length > 0).Select(m => new MemberInput { CompanyCode = m.Company, SharePercent = m.Share })]
+    };
+    string? code = null;
+    var saved = await RunAsync(async () =>
+    {
+      var group = f.Code is { } existing
+        ? await Api.UpdateGroupAsync(existing, new GroupEdit { Version = f.Version, Input = input })
+        : await Api.CreateGroupAsync(new NewGroup { Input = input });
+      code = group.Code;
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _form = null;
+    });
+    if (saved) { await LoadAsync(); if (code is not null) await OpenAsync(code); }
+  }
+
+  private async Task DeleteAsync(GroupDto g)
+  {
+    var deleted = await RunAsync(async () =>
+    {
+      await Api.DeleteGroupAsync(g.Code);
+      await MudTail.ToastAsync(L["Deleted."], "success");
+      _group = null;
+    });
+    if (deleted) await LoadAsync();
+  }
+}

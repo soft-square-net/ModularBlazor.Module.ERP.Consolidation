@@ -1,0 +1,167 @@
+@page "/erp-consolidation/chart"
+@inherits ConsolidationPageBase
+
+@* A group's chart of accounts. A small table with an action per row, so plain markup (MudTail's data table has row click only). *@
+
+<PageHeader Title="@L["Chart of accounts"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter">
+      <label class="rp-field">@L["Group"]
+        <select id="rp-group" class="mud-input-slot" value="@_group" @onchange="ChooseGroupAsync" disabled="@Busy">
+          @foreach (var g in _groups)
+          {
+            <option value="@g.Code">@($"{g.Code} - {Name(g.NameEn, g.NameAr)}")</option>
+          }
+        </select>
+      </label>
+      <button type="button" id="rp-new" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="NewAccount" disabled="@(Busy || _group.Length == 0)">@L["New account"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-chart-card">
+    @if (_accounts.Count > 0)
+    {
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-chart">
+          <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th>@L["Type"]</th><th class="rp-num">@L["Mapped accounts"]</th><th>@L["Status"]</th><th></th></tr></thead>
+          <tbody>
+            @foreach (var a in _accounts)
+            {
+              <tr data-account="@a.Code">
+                <td><bdi dir="ltr">@a.Code</bdi></td>
+                <td>@Name(a.NameEn, a.NameAr)</td>
+                <td>@TypeText(a.Type)</td>
+                <td class="rp-num">@a.MappedAccounts</td>
+                <td>@(a.IsActive ? L["Active"] : L["Switched off"])</td>
+                <td class="rp-row-actions-cell">
+                  <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-a-edit" @onclick="() => EditAccount(a)" disabled="@Busy">@L["Edit"]</button>
+                  <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small rp-a-delete" @onclick="() => DeleteAsync(a)" disabled="@Busy">@L["Delete"]</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    else { <p class="rp-muted" id="rp-no-accounts">@L["No accounts."]</p> }
+  </section>
+
+  @if (_form is { } f)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-account-form-card">
+      <h2 class="mud-typography mud-typography-h6">@(f.Existing ? L["Edit account"] : L["New account"])</h2>
+      <form id="rp-account-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <div class="rp-form">
+          <label class="rp-field">@L["Code"]<input id="rp-a-code" class="mud-input-slot" dir="ltr" required maxlength="30" disabled="@f.Existing" @bind="f.Code" /></label>
+          <label class="rp-field">@L["Name (English)"]<input id="rp-a-name-en" class="mud-input-slot" dir="ltr" maxlength="200" @bind="f.NameEn" /></label>
+          <label class="rp-field">@L["Name (Arabic)"]<input id="rp-a-name-ar" class="mud-input-slot" dir="rtl" maxlength="200" @bind="f.NameAr" /></label>
+          <label class="rp-field">@L["Type"]
+            <select id="rp-a-type" class="mud-input-slot" required @bind="f.Type">
+              @foreach (var t in Types)
+              {
+                <option value="@t">@TypeText(t)</option>
+              }
+            </select>
+          </label>
+          @if (f.Existing)
+          {
+            <label class="rp-field rp-check"><input id="rp-a-active" type="checkbox" @bind="f.IsActive" />@L["Active"]</label>
+          }
+        </div>
+        <div class="rp-row-actions">
+          <button type="submit" id="rp-a-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _form = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    </section>
+  }
+</div>
+
+@code {
+  private sealed class AccountForm
+  {
+    public bool Existing { get; set; }
+    public int Version { get; set; }
+    public string Code { get; set; } = "";
+    public string NameEn { get; set; } = "";
+    public string NameAr { get; set; } = "";
+    public string Type { get; set; } = "asset";
+    public bool IsActive { get; set; } = true;
+  }
+
+  private static readonly string[] Types = ["asset", "liability", "equity", "revenue", "expense"];
+
+  private List<GroupDto> _groups = [];
+  private string _group = "";
+  private List<GroupAccountDto> _accounts = [];
+  private AccountForm? _form;
+
+  private string TypeText(string type) => type switch
+  {
+    "asset" => L["Asset"].Value,
+    "liability" => L["Liability"].Value,
+    "equity" => L["Equity"].Value,
+    "revenue" => L["Revenue"].Value,
+    _ => L["Expense"].Value
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _groups = [.. await Api.ListGroupsAsync(null)];
+      _group = _groups.FirstOrDefault()?.Code ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task ChooseGroupAsync(ChangeEventArgs e)
+  {
+    _group = e.Value?.ToString() ?? "";
+    _form = null;
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    if (_group.Length == 0) return;
+    await RunAsync(async () => _accounts = [.. await Api.ListChartAsync(_group)]);
+  }
+
+  private void NewAccount() => _form = new AccountForm();
+
+  private void EditAccount(GroupAccountDto a) =>
+    _form = new AccountForm { Existing = true, Version = a.Version, Code = a.Code, NameEn = a.NameEn, NameAr = a.NameAr, Type = a.Type, IsActive = a.IsActive };
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } f) return;
+    var input = new AccountInput { Code = f.Code, NameEn = f.NameEn, NameAr = f.NameAr, Type = f.Type, IsActive = f.IsActive };
+    var saved = await RunAsync(async () =>
+    {
+      if (f.Existing) await Api.UpdateAccountAsync(_group, f.Code, new AccountEdit { Version = f.Version, Input = input });
+      else await Api.CreateAccountAsync(_group, new NewAccount { Input = input });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _form = null;
+    });
+    if (saved) await LoadAsync();
+  }
+
+  private async Task DeleteAsync(GroupAccountDto a)
+  {
+    var deleted = await RunAsync(async () =>
+    {
+      await Api.DeleteAccountAsync(_group, a.Code);
+      await MudTail.ToastAsync(L["Deleted."], "success");
+    });
+    if (deleted) await LoadAsync();
+  }
+}

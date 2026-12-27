@@ -1,0 +1,174 @@
+@page "/erp-consolidation/mapping"
+@inherits ConsolidationPageBase
+
+@* The mapping of a member company's accounts to the group's accounts. A table with an action per row, so plain markup. *@
+
+<PageHeader Title="@L["Account mapping"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Group"]
+        <select id="rp-group" class="mud-input-slot" value="@_group" @onchange="ChooseGroupAsync" disabled="@Busy">
+          @foreach (var g in _groups)
+          {
+            <option value="@g.Code">@($"{g.Code} - {Name(g.NameEn, g.NameAr)}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Company"]
+        <select id="rp-f-company" class="mud-input-slot" @bind="_company">
+          <option value="">@L["Every company"]</option>
+          @foreach (var m in Members)
+          {
+            <option value="@m.CompanyCode">@m.CompanyCode</option>
+          }
+        </select>
+      </label>
+      <button type="submit" id="rp-f-go" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@Busy">@L["Search"]</button>
+      <button type="button" id="rp-new" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="NewMapping" disabled="@(Busy || _group.Length == 0)">@L["New mapping"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-mapping-card">
+    @if (_mappings.Count > 0)
+    {
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-mappings">
+          <thead><tr><th>@L["Company"]</th><th>@L["Company account"]</th><th>@L["Group account"]</th><th></th></tr></thead>
+          <tbody>
+            @foreach (var m in _mappings)
+            {
+              <tr data-mapping="@m.Id">
+                <td>@m.CompanyCode</td>
+                <td><bdi dir="ltr">@m.MemberAccount</bdi></td>
+                <td>@m.GroupAccountCode - @Name(m.GroupAccountNameEn ?? "", m.GroupAccountNameAr ?? "")</td>
+                <td class="rp-row-actions-cell">
+                  <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-m-edit" @onclick="() => EditMapping(m)" disabled="@Busy">@L["Edit"]</button>
+                  <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small rp-m-delete" @onclick="() => DeleteAsync(m)" disabled="@Busy">@L["Delete"]</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    else { <p class="rp-muted" id="rp-no-mappings">@L["No mappings."]</p> }
+  </section>
+
+  @if (_form is { } f)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-mapping-form-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Map an account"]</h2>
+      <form id="rp-mapping-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <div class="rp-form">
+          <label class="rp-field">@L["Company"]
+            <select id="rp-m-company" class="mud-input-slot" required disabled="@f.Existing" @bind="f.Company">
+              <option value="">@L["Choose a company"]</option>
+              @foreach (var m in Members)
+              {
+                <option value="@m.CompanyCode">@m.CompanyCode</option>
+              }
+            </select>
+          </label>
+          <label class="rp-field">@L["Company account"]<input id="rp-m-account" class="mud-input-slot" dir="ltr" required maxlength="30" disabled="@f.Existing" @bind="f.MemberAccount" /></label>
+          <label class="rp-field">@L["Group account"]
+            <select id="rp-m-target" class="mud-input-slot" required @bind="f.GroupAccount">
+              <option value="">@L["Choose an account"]</option>
+              @foreach (var a in _chart.Where(a => a.IsActive))
+              {
+                <option value="@a.Code">@($"{a.Code} - {Name(a.NameEn, a.NameAr)}")</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="rp-row-actions">
+          <button type="submit" id="rp-m-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _form = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    </section>
+  }
+</div>
+
+@code {
+  private sealed class MappingForm
+  {
+    public bool Existing { get; set; }
+    public string Company { get; set; } = "";
+    public string MemberAccount { get; set; } = "";
+    public string GroupAccount { get; set; } = "";
+  }
+
+  private List<GroupDto> _groups = [];
+  private string _group = "";
+  private string _company = "";
+  private List<GroupAccountDto> _chart = [];
+  private List<MappingDto> _mappings = [];
+  private MappingForm? _form;
+
+  private IEnumerable<GroupMemberDto> Members => _groups.FirstOrDefault(g => g.Code == _group)?.Members ?? [];
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _groups = [.. await Api.ListGroupsAsync(null)];
+      _group = _groups.FirstOrDefault()?.Code ?? "";
+    });
+    await ChooseAsync();
+  }
+
+  private async Task ChooseGroupAsync(ChangeEventArgs e)
+  {
+    _group = e.Value?.ToString() ?? "";
+    _company = "";
+    await ChooseAsync();
+  }
+
+  private async Task ChooseAsync()
+  {
+    _form = null;
+    if (_group.Length == 0) return;
+    await RunAsync(async () => _chart = [.. await Api.ListChartAsync(_group)]);
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    if (_group.Length == 0) return;
+    await RunAsync(async () => _mappings = [.. await Api.ListMappingsAsync(_group, string.IsNullOrEmpty(_company) ? null : _company)]);
+  }
+
+  private void NewMapping() => _form = new MappingForm { Company = _company };
+
+  private void EditMapping(MappingDto m) => _form = new MappingForm { Existing = true, Company = m.CompanyCode, MemberAccount = m.MemberAccount, GroupAccount = m.GroupAccountCode };
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } f) return;
+    var saved = await RunAsync(async () =>
+    {
+      await Api.SetMappingAsync(_group, new NewMapping { Input = new MappingInput { CompanyCode = f.Company, MemberAccount = f.MemberAccount, GroupAccount = f.GroupAccount } });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _form = null;
+    });
+    if (saved) await ChooseAsync();
+  }
+
+  private async Task DeleteAsync(MappingDto m)
+  {
+    var deleted = await RunAsync(async () =>
+    {
+      await Api.DeleteMappingAsync(_group, m.Id);
+      await MudTail.ToastAsync(L["Deleted."], "success");
+    });
+    if (deleted) await ChooseAsync();
+  }
+}
