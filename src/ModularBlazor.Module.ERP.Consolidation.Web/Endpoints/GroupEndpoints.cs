@@ -3,6 +3,7 @@ using ModularBlazor.Module.ERP.Consolidation.UseCases.Chart;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Eliminations;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Groups;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Mapping;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Reports;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Runs;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
 
@@ -46,6 +47,8 @@ public static class GroupEndpoints
         group.MapDelete("/{code}/runs/{year:int}/{month:int}", DeleteRunAsync).RequirePermission(ConsolidationPermissions.RunsWrite).WithName("Consolidation_DeleteRun");
         group.MapPost("/{code}/runs/{year:int}/{month:int}/finalize", FinalizeRunAsync).RequirePermission(ConsolidationPermissions.RunsFinalize).WithName("Consolidation_FinalizeRun");
         group.MapPost("/{code}/runs/{year:int}/{month:int}/reopen", ReopenRunAsync).RequirePermission(ConsolidationPermissions.RunsReopen).WithName("Consolidation_ReopenRun");
+        group.MapGet("/{code}/reports/{kind}", GetReportAsync).RequirePermission(ConsolidationPermissions.ReportsRead).WithName("Consolidation_GetReport");
+        group.MapGet("/{code}/reports/{kind}/export", ExportReportAsync).RequirePermission(ConsolidationPermissions.ReportsExport).WithName("Consolidation_ExportReport");
         group.MapPost("/{code}/mapping", SetMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_SetMapping");
         group.MapDelete("/{code}/mapping/{id:int}", DeleteMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_DeleteMapping");
     }
@@ -126,6 +129,16 @@ public static class GroupEndpoints
 
     private static async Task<Results<Ok<RunSummaryDto>, ProblemHttpResult>> ReopenRunAsync(string code, int year, int month, ReopenInput b, ISender sender, CancellationToken ct) =>
         (await sender.Send(new ReopenRunCommand(code, year, month, b.Version, b.Reason), ct)).ToOkResult();
+
+    /// <param name="kind">trial-balance, balance-sheet or income-statement.</param>
+    /// <param name="year">The year of the period.</param>
+    /// <param name="month">The month of the period, 1 to 12.</param>
+    private static async Task<Results<Ok<GroupReportDto>, ProblemHttpResult>> GetReportAsync(string code, string kind, int year, int month, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new GetGroupReportQuery(code, year, month, kind), ct)).ToOkResult();
+
+    /// <param name="arabic">Arabic texts and a right-to-left sheet.</param>
+    private static async Task<Results<Ok<ExportDto>, ProblemHttpResult>> ExportReportAsync(string code, string kind, int year, int month, ISender sender, CancellationToken ct, bool arabic = false) =>
+        (await sender.Send(new ExportGroupReportQuery(code, year, month, kind, arabic), ct)).ToOkResult();
 
     private static async Task<Results<Ok<MappingDto>, ProblemHttpResult>> SetMappingAsync(string code, NewMapping b, ISender sender, CancellationToken ct) =>
         (await sender.Send(new SetMappingCommand(code, b.Input), ct)).ToOkResult();

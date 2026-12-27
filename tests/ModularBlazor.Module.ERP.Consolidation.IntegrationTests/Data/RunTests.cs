@@ -16,6 +16,7 @@ using ModularBlazor.Module.ERP.Consolidation.UseCases;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Balances;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Companies;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Eliminations;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Reports;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Runs;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
 
@@ -54,10 +55,13 @@ public sealed class RunTests(PostgreSqlDatabase database) : IClassFixture<Postgr
         c.Add(AccountMapping.Create("NILE", "BR", "2510", "2500"));
         c.Add(AccountMapping.Create("NILE", "HQ", "9010", "9000"));
         c.Add(AccountMapping.Create("NILE", "BR", "9010", "9000"));
+        c.Add(GroupAccount.Create("NILE", "4000", "Revenue", null, "revenue"));
+        c.Add(AccountMapping.Create("NILE", "HQ", "4010", "4000"));
         c.Add(EliminationRule.Create("NILE", "BAL", "Balances", null, "2500", "1500"));
         await c.SaveChangesAsync(Ct);
         await HearJournalAsync(c, "HQ", "JV-1", "2027-01-10", ("1510", 120m, 0m), ("9010", 0m, 120m));
         await HearJournalAsync(c, "BR", "JV-1", "2027-01-11", ("9010", 100m, 0m), ("2510", 0m, 100m));
+        await HearJournalAsync(c, "HQ", "JV-2", "2027-01-12", ("9010", 30m, 0m), ("4010", 0m, 30m));
         return c;
     }
 
@@ -69,11 +73,13 @@ public sealed class RunTests(PostgreSqlDatabase database) : IClassFixture<Postgr
 
     private static CreateRunHandler Create(ConsolidationDbContext c, string user = "ann") => new(new EfRepository<Group>(c), new EfRepository<ConsolidationRun>(c), new TestAccess(AccessScope.Tenant) { User = user }, new Clock());
 
-    private static FinalizeRunHandler Finalize(ConsolidationDbContext c, string user = "bob", params string[] scopes) =>
-        new(new EfRepository<ConsolidationRun>(c), Reader(c, scopes.Length == 0 ? [AccessScope.Tenant] : scopes), Elims(c), new EfRepository<AccountMapping>(c), new EfRepository<EliminationRule>(c),
+    private static FinalizeRunHandler Finalize(ConsolidationDbContext c, string user = "bob", params string[] scopes) => Finalize(c, new RecordingEvents(), user, scopes);
+
+    private static FinalizeRunHandler Finalize(ConsolidationDbContext c, RecordingEvents events, string user = "bob", params string[] scopes) =>
+        new(new EfRepository<Group>(c), events, new EfRepository<ConsolidationRun>(c), Reader(c, scopes.Length == 0 ? [AccessScope.Tenant] : scopes), Elims(c), new EfRepository<AccountMapping>(c), new EfRepository<EliminationRule>(c),
             new TestAccess(AccessScope.Tenant) { User = user }, new Clock());
 
-    private static ReopenRunHandler Reopen(ConsolidationDbContext c, string user = "cy") => new(new EfRepository<ConsolidationRun>(c), new TestAccess(AccessScope.Tenant) { User = user }, new Clock());
+    private static ReopenRunHandler Reopen(ConsolidationDbContext c, string user = "cy", RecordingEvents? events = null) => new(new EfRepository<Group>(c), events ?? new RecordingEvents(), new EfRepository<ConsolidationRun>(c), new TestAccess(AccessScope.Tenant) { User = user }, new Clock());
 
     private static GetRunHandler Get(ConsolidationDbContext c, params string[] scopes) =>
         new(new EfRepository<Group>(c), new EfRepository<ConsolidationRun>(c), Reader(c, scopes), Elims(c), new EfRepository<AccountMapping>(c), new EfRepository<EliminationRule>(c),
@@ -119,7 +125,7 @@ public sealed class RunTests(PostgreSqlDatabase database) : IClassFixture<Postgr
         frozen.Frozen.ShouldBeTrue();
         frozen.Figures!.Translation.Lines.Single(l => l.Code == "1500").Total.ShouldBe(120m);
         frozen.Figures.Eliminations.Rules.Single().Eliminated.ShouldBe(100m);
-        frozen.Figures.Mapping.Count.ShouldBe(4);
+        frozen.Figures.Mapping.Count.ShouldBe(5);
         frozen.Figures.Rules.Select(r => r.Code).ShouldBe(["BAL"]);
         frozen.History.Select(h => h.Action).ShouldBe(["created", "finalized"]);
     }
@@ -188,5 +194,63 @@ public sealed class RunTests(PostgreSqlDatabase database) : IClassFixture<Postgr
         run.Frozen.ShouldBeFalse();
         run.History.Select(h => (h.Action, h.By, h.Note)).ShouldBe([("created", "ann", null), ("finalized", "bob", null), ("reopened", "cy", "late entry")]);
         (await Finalize(read).Handle(new FinalizeRunCommand("NILE", 2027, 1, 2), Ct)).Value.Status.ShouldBe("final");
+    }
+
+    private static GetGroupReportHandler Reports(ConsolidationDbContext c, params string[] scopes) =>
+        new(new ReportSourceReader(new EfRepository<Group>(c), new EfRepository<ConsolidationRun>(c), Reader(c, scopes), Elims(c), new EfRepository<AccountMapping>(c),
+            new EfRepository<EliminationRule>(c), new CompanyScopes(new TestAccess(scopes))));
+
+    [Fact]
+    public async Task TheReportsAreLiveUntilTheRunIsFinalThenTheFrozenFiguresAndTheProfitIsTheGroupsAfterEliminations()
+    {
+        await using var context = await WorldAsync("run6");
+        await Create(context).Handle(new CreateRunCommand("NILE", new RunPeriod(2027, 1)), Ct);
+        await using var live = database.For("run6");
+        var income = await Reports(live, AccessScope.Tenant).Handle(new GetGroupReportQuery("NILE", 2027, 1, "income-statement"), Ct);
+        income.Value.Basis.ShouldBe("live");
+        income.Value.Sections[2].Rows.Single().Amounts[^1].ShouldBe(30m);
+        (await Reports(live, AccessScope.Tenant).Handle(new GetGroupReportQuery("NILE", 2027, 1, "nonsense"), Ct)).Status.ShouldBe(ResultStatus.Invalid);
+
+        await Finalize(context).Handle(new FinalizeRunCommand("NILE", 2027, 1, 0), Ct);
+        await HearJournalAsync(context, "HQ", "JV-9", "2027-01-20", ("9010", 500m, 0m), ("4010", 0m, 500m));   // after it is final
+        await using var read = database.For("run6");
+        var frozen = (await Reports(read, AccessScope.Tenant).Handle(new GetGroupReportQuery("NILE", 2027, 1, "income-statement"), Ct)).Value;
+        var balance = (await Reports(read, AccessScope.Tenant).Handle(new GetGroupReportQuery("NILE", 2027, 1, "balance-sheet"), Ct)).Value;
+        var tb = (await Reports(read, AccessScope.Tenant).Handle(new GetGroupReportQuery("NILE", 2027, 1, "trial-balance"), Ct)).Value;
+        var partial = (await Reports(read, "company:HQ").Handle(new GetGroupReportQuery("NILE", 2027, 1, "income-statement"), Ct)).Value;
+
+        frozen.Basis.ShouldBe("final");
+        frozen.Columns.Select(c => c.Key).ShouldBe(["BR", "HQ", "ELIM", "GROUP"]);
+        frozen.Sections[2].Rows.Single().Amounts[^1].ShouldBe(30m);
+        tb.Sections.Single().Rows[^1].Amounts.ShouldAllBe(a => a == 0m);                       // the group trial balance adds up to nothing in every column
+        balance.Sections.Single(s => s.TitleEn == "Check").Rows.Single().Amounts[^1]
+            .ShouldBe(balance.Sections.Single(s => s.TitleEn == "Assets").Rows.Last().Amounts[^1]);
+        (partial.Basis, partial.Restricted).ShouldBe(("live", true));                          // a caller who may not read every member gets live figures of what they may read
+    }
+
+    [Fact]
+    public async Task FinalAndReopenSendTheRunEventAndTheReplaySendsItAgainAsItWas()
+    {
+        await using var context = await WorldAsync("run7");
+        var events = new RecordingEvents();
+        await Create(context).Handle(new CreateRunCommand("NILE", new RunPeriod(2027, 1)), Ct);
+        await Create(context).Handle(new CreateRunCommand("NILE", new RunPeriod(2027, 2)), Ct);
+
+        await Finalize(context, events).Handle(new FinalizeRunCommand("NILE", 2027, 1, 0), Ct);
+        var sent = events.Runs.Single();
+        (sent.GroupCode, sent.ParentCompany, sent.Currency, sent.Year, sent.Month, sent.Status, sent.Revenue, sent.Expenses, sent.Profit).ShouldBe(("NILE", "HQ", "USD", 2027, 1, "final", 30m, 0m, 30m));
+        sent.Version.ShouldBe(new DateTimeOffset(2027, 2, 1, 9, 0, 0, TimeSpan.Zero).UtcTicks);
+
+        var replayEvents = new RecordingEvents();
+        var replay = await new ReplayRunsHandler(new EfRepository<Group>(context), new EfRepository<ConsolidationRun>(context), replayEvents).Handle(new ReplayRunsCommand(), Ct);
+        replay.Value.Runs.ShouldBe(1);                                                          // the draft of February is not sent
+        replayEvents.Runs.Single().ShouldBe(sent);
+
+        context.ChangeTracker.Clear();
+        await Reopen(context, "cy", events).Handle(new ReopenRunCommand("NILE", 2027, 1, 1, "late entry"), Ct);
+        var reopened = events.Runs.Last();
+        (reopened.Status, reopened.Profit).ShouldBe(("reopened", 0m));
+        (await new ReplayRunsHandler(new EfRepository<Group>(context), new EfRepository<ConsolidationRun>(context), replayEvents).Handle(new ReplayRunsCommand(), Ct)).Value.Runs.ShouldBe(1);
+        replayEvents.Runs.Last().Status.ShouldBe("reopened");
     }
 }

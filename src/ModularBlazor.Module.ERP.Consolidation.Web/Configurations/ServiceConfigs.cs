@@ -7,6 +7,7 @@ using ModularBlazor.Module.ERP.Consolidation.UseCases;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Balances;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Companies;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Eliminations;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Reports;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Web.Configurations;
@@ -21,6 +22,7 @@ public static class ServiceConfigs
         services.AddScoped<CompanyScopes>();
         services.AddScoped<TranslationReader>();
         services.AddScoped<EliminationReader>();
+        services.AddScoped<ReportSourceReader>();
         services.TryAddSingleton(TimeProvider.System);
 
         // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.

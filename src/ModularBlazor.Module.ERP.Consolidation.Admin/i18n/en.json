@@ -125,5 +125,15 @@
   "Draft": "Draft",
   "Started": "Started",
   "The run is final.": "The run is final.",
-  "The run is reopened.": "The run is reopened."
+  "The run is reopened.": "The run is reopened.",
+  "Group reports": "Group reports",
+  "Report": "Report",
+  "Trial balance": "Trial balance",
+  "Balance sheet": "Balance sheet",
+  "Income statement": "Income statement",
+  "Account": "Account",
+  "From the final run: these figures are frozen.": "From the final run: these figures are frozen.",
+  "Worked out now from the current rates, mapping and rules.": "Worked out now from the current rates, mapping and rules.",
+  "Export to Excel": "Export to Excel",
+  "Download {0}": "Download {0}"
 }

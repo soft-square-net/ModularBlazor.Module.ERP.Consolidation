@@ -117,6 +117,15 @@ public sealed class FakeApi : HttpMessageHandler
         ["POST /api/erp-consolidation/groups/NILE/runs"] = """{ "id": 3, "groupCode": "NILE", "year": 2027, "month": 2, "status": "draft", "finalizedAt": null, "finalizedBy": null, "version": 0 }""",
         ["POST /api/erp-consolidation/groups/NILE/runs/2027/1/finalize"] = """{ "id": 1, "groupCode": "NILE", "year": 2027, "month": 1, "status": "final", "finalizedAt": "2027-02-01T09:00:00Z", "finalizedBy": "ann", "version": 1 }""",
         ["POST /api/erp-consolidation/groups/NILE/runs/2026/12/reopen"] = """{ "id": 2, "groupCode": "NILE", "year": 2026, "month": 12, "status": "reopened", "finalizedAt": null, "finalizedBy": null, "version": 2 }""",
+        ["/api/erp-consolidation/groups/NILE/reports/trial-balance"] = """
+            { "kind": "trial-balance", "group": "NILE", "currency": "USD", "year": 2027, "month": 1, "basis": "final", "complete": true, "restricted": false,
+              "columns": [ { "key": "HQ", "kind": "member", "currency": "EGP" }, { "key": "ELIM", "kind": "eliminations", "currency": "USD" }, { "key": "GROUP", "kind": "group", "currency": "USD" } ],
+              "sections": [ { "titleEn": "Accounts", "titleAr": "الحسابات", "rows": [
+                { "code": "1000", "nameEn": "Cash", "nameAr": "نقد", "amounts": [ 50, 0, 50 ], "isTotal": false },
+                { "code": "3000", "nameEn": "Capital", "nameAr": "رأس المال", "amounts": [ -50, 0, -50 ], "isTotal": false },
+                { "code": "", "nameEn": "Total (debit minus credit)", "nameAr": "المجموع (مدين ناقص دائن)", "amounts": [ 0, 0, 0 ], "isTotal": true } ] } ] }
+            """,
+        ["/api/erp-consolidation/groups/NILE/reports/trial-balance/export"] = """{ "fileName": "group-trial-balance-NILE-202701.xlsx", "content": "UEsDBA==" }""",
         ["/api/erp-consolidation/groups/NILE/mapping"] = """
             [ { "id": 5, "groupCode": "NILE", "companyCode": "HQ", "memberAccount": "A-1", "groupAccountCode": "1000", "groupAccountNameEn": "Cash", "groupAccountNameAr": "النقدية" } ]
             """,

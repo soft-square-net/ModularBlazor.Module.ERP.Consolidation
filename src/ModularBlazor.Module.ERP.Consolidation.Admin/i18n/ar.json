@@ -125,5 +125,15 @@
   "Draft": "مسودة",
   "Started": "بدأت",
   "The run is final.": "أصبحت التشغيلة نهائية.",
-  "The run is reopened.": "أُعيد فتح التشغيلة."
+  "The run is reopened.": "أُعيد فتح التشغيلة.",
+  "Group reports": "تقارير المجموعة",
+  "Report": "التقرير",
+  "Trial balance": "ميزان المراجعة",
+  "Balance sheet": "الميزانية العمومية",
+  "Income statement": "قائمة الدخل",
+  "Account": "الحساب",
+  "From the final run: these figures are frozen.": "من التشغيلة النهائية: هذه الأرقام مجمّدة.",
+  "Worked out now from the current rates, mapping and rules.": "محسوبة الآن من الأسعار والربط والقواعد الحالية.",
+  "Export to Excel": "تصدير إلى إكسل",
+  "Download {0}": "تنزيل {0}"
 }

@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Consolidation",
-    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events. G2: translation into the group currency from MasterData's rates. G3: intercompany elimination rules and the eliminations they make. G4: runs per group and month (draft, final, reopened) with frozen figures.",
-    "version": "0.5.0"
+    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events. G2: translation into the group currency from MasterData's rates. G3: intercompany elimination rules and the eliminations they make. G4: runs per group and month (draft, final, reopened) with frozen figures. G5: group reports with Excel, and the run event for Reporting's Group tile.",
+    "version": "0.6.0"
   },
   "servers": [
     {
@@ -24,6 +24,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DashboardDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/replay": {
+      "post": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_Replay",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDto"
                 }
               }
             }
@@ -981,6 +1001,126 @@
         }
       }
     },
+    "/api/erp-consolidation/groups/{code}/reports/{kind}": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_GetReport",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/reports/{kind}/export": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_ExportReport",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "arabic",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/erp-consolidation/groups/{code}/mapping/{id}": {
       "delete": {
         "tags": [
@@ -1126,7 +1266,8 @@
           "account",
           "nameEn",
           "nameAr",
-          "amount"
+          "amount",
+          "type"
         ],
         "type": "object",
         "properties": {
@@ -1142,6 +1283,9 @@
           "amount": {
             "type": "number",
             "format": "double"
+          },
+          "type": {
+            "type": "string"
           }
         }
       },
@@ -1281,6 +1425,22 @@
             "items": {
               "$ref": "#/components/schemas/EliminationEntryDto"
             }
+          }
+        }
+      },
+      "ExportDto": {
+        "required": [
+          "fileName",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "format": "byte"
           }
         }
       },
@@ -1535,6 +1695,61 @@
           },
           "isParent": {
             "type": "boolean"
+          }
+        }
+      },
+      "GroupReportDto": {
+        "required": [
+          "kind",
+          "group",
+          "currency",
+          "year",
+          "month",
+          "basis",
+          "complete",
+          "restricted",
+          "columns",
+          "sections"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportColumnDto"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSectionDto"
+            }
           }
         }
       },
@@ -1818,6 +2033,93 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ReplayDto": {
+        "required": [
+          "runs"
+        ],
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReportColumnDto": {
+        "required": [
+          "key",
+          "kind",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReportRowDto": {
+        "required": [
+          "code",
+          "nameEn",
+          "nameAr",
+          "amounts",
+          "isTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "isTotal": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReportSectionDto": {
+        "required": [
+          "titleEn",
+          "titleAr",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportRowDto"
+            }
           }
         }
       },

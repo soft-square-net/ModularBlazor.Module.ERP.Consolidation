@@ -97,7 +97,7 @@ public sealed class DeleteEliminationRuleHandler(IRepository<EliminationRule> ru
 public sealed record EliminationOutcomeDto(string Code, string NameEn, string NameAr, string DebitAccount, string CreditAccount, decimal DebitSide, decimal CreditSide, decimal Eliminated, decimal Difference);
 
 /// <param name="Amount">Net, debit positive; the entries add up to nothing.</param>
-public sealed record EliminationEntryDto(string Account, string NameEn, string NameAr, decimal Amount);
+public sealed record EliminationEntryDto(string Account, string NameEn, string NameAr, decimal Amount, string Type);
 
 /// <param name="Complete">The translation under it is complete (all rates found, all accounts mapped).</param>
 /// <param name="Restricted">Some members are left out because the caller may not read them.</param>
@@ -117,7 +117,7 @@ public sealed class EliminationReader(IReadRepository<EliminationRule> rules, IR
         var byCode = active.ToDictionary(r => r.Code);
         return new EliminationsDto(t.Group, t.Currency, t.Year, t.Month, t.Complete, t.Restricted,
             [.. outcomes.Select(o => new EliminationOutcomeDto(o.Code, byCode[o.Code].NameEn, byCode[o.Code].NameAr, byCode[o.Code].DebitAccount, byCode[o.Code].CreditAccount, o.DebitSide, o.CreditSide, o.Eliminated, o.Difference))],
-            [.. entries.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new EliminationEntryDto(e.Key, names.GetValueOrDefault(e.Key)?.NameEn ?? e.Key, names.GetValueOrDefault(e.Key)?.NameAr ?? e.Key, e.Value))]);
+            [.. entries.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new EliminationEntryDto(e.Key, names.GetValueOrDefault(e.Key)?.NameEn ?? e.Key, names.GetValueOrDefault(e.Key)?.NameAr ?? e.Key, e.Value, names.GetValueOrDefault(e.Key)?.Type ?? ""))]);
     }
 }
 

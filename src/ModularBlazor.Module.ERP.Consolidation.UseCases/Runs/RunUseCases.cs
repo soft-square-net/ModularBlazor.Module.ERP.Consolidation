@@ -1,4 +1,5 @@
 using System.Text.Json;
+using soft.square.net.WebApi.Contracts.Messaging;
 using soft.square.net.WebApi.Contracts.Security;
 using ModularBlazor.Module.ERP.Consolidation.Core;
 using ModularBlazor.Module.ERP.Consolidation.Core.EliminationAggregate;
@@ -7,6 +8,7 @@ using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.RunAggregate;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Companies;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Eliminations;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Reports;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
 
 namespace ModularBlazor.Module.ERP.Consolidation.UseCases.Runs;
@@ -28,6 +30,23 @@ public sealed record RunFigures(TranslationDto Translation, EliminationsDto Elim
 public sealed record RunDto(RunSummaryDto Run, IReadOnlyList<RunEntryDto> History, bool Frozen, bool Restricted, RunFigures? Figures);
 
 public sealed record RunPeriod(int Year, int Month);
+
+/// <summary>
+/// <c>erp-consolidation.run-changed.v1</c>: a run was made final (<c>Status</c> final, with the group's year-to-date revenue, expenses and profit after eliminations, in the group's currency) or
+/// reopened (status reopened, the figures zero and not to be shown). Totals only, nothing per member or account. <c>Version</c> is the moment of the change (UTC ticks), so a receiver ignores
+/// an older or repeated send.
+/// </summary>
+public sealed record RunChanged(string GroupCode, string ParentCompany, string Currency, int Year, int Month, string Status, decimal Revenue, decimal Expenses, decimal Profit, long Version);
+
+internal static class RunEvents
+{
+    public static void Publish(IIntegrationEvents events, Group group, ConsolidationRun run, RunFigures? figures, long version)
+    {
+        var (revenue, expenses, profit) = figures is null ? (0m, 0m, 0m) : GroupReports.Result(figures);
+        events.Publish(ConsolidationEvents.RunChanged, new RunChanged(group.Code, group.ParentCompany, group.Currency, run.Year, run.Month, run.Status, revenue, expenses, profit, version),
+            $"run-changed:{group.Code}:{run.Year}:{run.Month}");
+    }
+}
 
 public sealed record ReopenInput(int Version, string? Reason);
 
@@ -122,7 +141,7 @@ public sealed record FinalizeRunCommand(string Group, int Year, int Month, int V
 /// Makes a run final: freezes the translated balances, the eliminations, the rates, the mapping and the elimination rules as they are now. It needs a caller who may read every member company
 /// (a final run is the whole group), all rates found and every account with postings mapped. Differences between the two sides of an elimination do not stop it; they are in the figures.
 /// </summary>
-public sealed class FinalizeRunHandler(IRepository<ConsolidationRun> runs, TranslationReader translation, EliminationReader eliminations, IReadRepository<AccountMapping> mappings,
+public sealed class FinalizeRunHandler(IReadRepository<Group> groups, IIntegrationEvents events, IRepository<ConsolidationRun> runs, TranslationReader translation, EliminationReader eliminations, IReadRepository<AccountMapping> mappings,
     IReadRepository<EliminationRule> rules, IAccessScopes access, TimeProvider clock) : ICommandHandler<FinalizeRunCommand, Result<RunSummaryDto>>
 {
     public async ValueTask<Result<RunSummaryDto>> Handle(FinalizeRunCommand command, CancellationToken ct)
@@ -147,7 +166,9 @@ public sealed class FinalizeRunHandler(IRepository<ConsolidationRun> runs, Trans
         }
 
         var figures = await new RunFiguresBuilder(eliminations, mappings, rules).BuildAsync(t, ct);
-        run.Finalize(JsonSerializer.Serialize(figures, RunDtos.Json), access.UserId ?? "unknown", clock.GetUtcNow());
+        var now = clock.GetUtcNow();
+        run.Finalize(JsonSerializer.Serialize(figures, RunDtos.Json), access.UserId ?? "unknown", now);
+        if (await groups.FirstOrDefaultAsync(new GroupByCodeSpec(code, false), ct) is { } group) RunEvents.Publish(events, group, run, figures, now.UtcTicks);   // before the save, which writes the event with the change
         await runs.UpdateAsync(run, ct);
         return RunDtos.Summary(run);
     }
@@ -155,7 +176,7 @@ public sealed class FinalizeRunHandler(IRepository<ConsolidationRun> runs, Trans
 
 public sealed record ReopenRunCommand(string Group, int Year, int Month, int Version, string? Reason) : ICommand<Result<RunSummaryDto>>;
 
-public sealed class ReopenRunHandler(IRepository<ConsolidationRun> runs, IAccessScopes access, TimeProvider clock) : ICommandHandler<ReopenRunCommand, Result<RunSummaryDto>>
+public sealed class ReopenRunHandler(IReadRepository<Group> groups, IIntegrationEvents events, IRepository<ConsolidationRun> runs, IAccessScopes access, TimeProvider clock) : ICommandHandler<ReopenRunCommand, Result<RunSummaryDto>>
 {
     public async ValueTask<Result<RunSummaryDto>> Handle(ReopenRunCommand command, CancellationToken ct)
     {
@@ -163,7 +184,9 @@ public sealed class ReopenRunHandler(IRepository<ConsolidationRun> runs, IAccess
         if (run is null) return Result<RunSummaryDto>.NotFound($"There is no run for {command.Group} in {command.Year}-{command.Month:00}.");
         if (run.Version != command.Version) return Result<RunSummaryDto>.Conflict(Stale.Message("The run"));
         if (!run.IsFinal) return Result<RunSummaryDto>.Conflict("Only a final run can be reopened.");
-        run.Reopen(command.Reason, access.UserId ?? "unknown", clock.GetUtcNow());
+        var now = clock.GetUtcNow();
+        run.Reopen(command.Reason, access.UserId ?? "unknown", now);
+        if (await groups.FirstOrDefaultAsync(new GroupByCodeSpec(Rules.Code(command.Group), false), ct) is { } group) RunEvents.Publish(events, group, run, null, now.UtcTicks);
         await runs.UpdateAsync(run, ct);
         return RunDtos.Summary(run);
     }
@@ -181,5 +204,31 @@ public sealed class DeleteRunHandler(IRepository<ConsolidationRun> runs) : IComm
         if (run.WasFinal) return Result.Conflict("A run that was final once is kept with its history; it cannot be deleted.");
         await runs.DeleteAsync(run, ct);
         return Result.Success();
+    }
+}
+
+/// <param name="Runs">How many run events were sent.</param>
+public sealed record ReplayDto(int Runs);
+
+public sealed record ReplayRunsCommand : ICommand<Result<ReplayDto>>;
+
+/// <summary>
+/// Sends the run event again for every run that is final or was reopened, as it was (the same version, the moment of its last change), for a module that joined after the runs were made
+/// (Reporting). The platform keeps sent events for seven days only, so the events are built from what this module stores, the frozen figures of a final run.
+/// </summary>
+public sealed class ReplayRunsHandler(IReadRepository<Group> groups, IReadRepository<ConsolidationRun> runs, IIntegrationEvents events) : ICommandHandler<ReplayRunsCommand, Result<ReplayDto>>
+{
+    public async ValueTask<Result<ReplayDto>> Handle(ReplayRunsCommand command, CancellationToken ct)
+    {
+        var byCode = (await groups.ListAsync(new GroupsSpec(false), ct)).ToDictionary(g => g.Code);
+        var count = 0;
+        foreach (var run in await runs.ListAsync(new EverFinalRunsSpec(), ct))
+        {
+            if (!byCode.TryGetValue(run.GroupCode, out var group)) continue;
+            var figures = run.IsFinal ? JsonSerializer.Deserialize<RunFigures>(run.Snapshot!, RunDtos.Json) : null;
+            RunEvents.Publish(events, group, run, figures, run.History.Max(h => h.At).UtcTicks);
+            count++;
+        }
+        return new ReplayDto(count);
     }
 }

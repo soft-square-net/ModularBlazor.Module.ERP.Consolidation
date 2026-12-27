@@ -1,0 +1,116 @@
+@page "/erp-consolidation/reports"
+@inherits ConsolidationPageBase
+
+@* The group reports of a month: trial balance, balance sheet and income statement, a column per member, one for the eliminations and one for the group. A wide table, so plain markup (MudTail's data table has row click only). *@
+
+<PageHeader Title="@L["Group reports"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="ShowAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Group"]
+        <select id="rp-group" class="mud-input-slot" value="@_group" @onchange="ChooseGroup" disabled="@Busy">
+          @foreach (var g in _groups)
+          {
+            <option value="@g.Code">@($"{g.Code} - {Name(g.NameEn, g.NameAr)}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Report"]
+        <select id="rp-kind" class="mud-input-slot" @bind="_kind" disabled="@Busy">
+          <option value="trial-balance">@L["Trial balance"]</option>
+          <option value="balance-sheet">@L["Balance sheet"]</option>
+          <option value="income-statement">@L["Income statement"]</option>
+        </select>
+      </label>
+      <label class="rp-field">@L["Year"]<input id="rp-year" class="mud-input-slot" type="number" min="2000" max="2100" @bind="_year" disabled="@Busy" /></label>
+      <label class="rp-field">@L["Month"]<input id="rp-month" class="mud-input-slot" type="number" min="1" max="12" @bind="_month" disabled="@Busy" /></label>
+      <button type="submit" id="rp-show" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _group.Length == 0)">@L["Show"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  @if (_report is { } r)
+  {
+    <p class="rp-muted" id="rp-basis">@(r.Basis == "final" ? L["From the final run: these figures are frozen."] : L["Worked out now from the current rates, mapping and rules."])</p>
+    @if (!r.Complete)
+    {
+      <p class="mud-typography mud-typography-body2 rp-error" id="rp-incomplete" role="alert">@L["The translation is not complete (missing rates or unmapped accounts); see the Translation screen."]</p>
+    }
+    @if (r.Restricted)
+    {
+      <p class="mud-typography mud-typography-body2 rp-muted" id="rp-restricted">@L["Only the companies you may read are shown."]</p>
+    }
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-report-card">
+      <ExportButton About="@($"{r.Kind}-{r.Group}-{r.Year}-{r.Month}")" Export="@((client, arabic) => client.ExportReportAsync(r.Group, r.Kind, r.Year, r.Month, arabic))" />
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-report">
+          <thead>
+            <tr>
+              <th>@L["Code"]</th><th>@L["Account"]</th>
+              @foreach (var c in r.Columns) { <th class="rp-num">@ColumnText(c)</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var s in r.Sections)
+            {
+              <tr class="rp-section"><th colspan="@(r.Columns.Count + 2)">@Name(s.TitleEn, s.TitleAr)</th></tr>
+              @foreach (var row in s.Rows)
+              {
+                <tr data-row="@(row.IsTotal ? "total:" + row.NameEn : row.Code)" class="@(row.IsTotal ? "rp-total" : null)">
+                  <td><bdi dir="ltr">@row.Code</bdi></td>
+                  <td>@Name(row.NameEn, row.NameAr)</td>
+                  @foreach (var a in row.Amounts) { <td class="rp-num" dir="ltr">@a.ToString("N2")</td> }
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+
+@code {
+  private List<GroupDto> _groups = [];
+  private string _group = "";
+  private string _kind = "trial-balance";
+  private int _year = DateTime.Today.Year;
+  private int _month = DateTime.Today.Month;
+  private GroupReportDto? _report;
+
+  private string ColumnText(ReportColumnDto c) => c.Kind switch
+  {
+    "eliminations" => L["Eliminations"].Value,
+    "group" => $"{L["Group"].Value} ({c.Currency})",
+    _ => $"{c.Key} ({c.Currency})"
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _groups = [.. await Api.ListGroupsAsync(null)];
+      _group = _groups.FirstOrDefault()?.Code ?? "";
+    });
+    await ShowAsync();
+  }
+
+  private void ChooseGroup(ChangeEventArgs e)
+  {
+    _group = e.Value?.ToString() ?? "";
+    _report = null;
+  }
+
+  private async Task ShowAsync()
+  {
+    if (_group.Length == 0) return;
+    _report = null;
+    await RunAsync(async () => _report = await Api.GetReportAsync(_group, _kind, _year, _month));
+  }
+}

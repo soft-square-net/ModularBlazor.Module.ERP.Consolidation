@@ -22,3 +22,5 @@
 .rp-table .rp-num { text-align: end; }
 .rp-row-actions-cell { white-space: nowrap; }
 .rp-difference td { color: var(--mud-palette-warning-darken, var(--mud-palette-warning)); }
+.rp-section th { text-align: start; background: var(--mud-palette-background-gray, transparent); }
+.rp-total td { font-weight: 600; }

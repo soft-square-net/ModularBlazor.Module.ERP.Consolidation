@@ -12,6 +12,9 @@ public static class ConsolidationPermissions
     public const string RunsWrite = "erp-consolidation.runs.write";
     public const string RunsFinalize = "erp-consolidation.runs.finalize";
     public const string RunsReopen = "erp-consolidation.runs.reopen";
+    public const string ReportsRead = "erp-consolidation.reports.read";
+    public const string ReportsExport = "erp-consolidation.reports.export";
+    public const string Replay = "erp-consolidation.replay";
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
@@ -24,6 +27,9 @@ public static class ConsolidationPermissions
         new(RunsRead, "View consolidation runs and, for a final run, its frozen figures (only when the user may read every member company)"),
         new(RunsWrite, "Start a consolidation run for a period and delete one that was never made final"),
         new(RunsFinalize, "Make a consolidation run final, which freezes its figures, rates and mapping"),
-        new(RunsReopen, "Reopen a final consolidation run, with a reason that stays in its history")
+        new(RunsReopen, "Reopen a final consolidation run, with a reason that stays in its history"),
+        new(ReportsRead, "View the group reports: trial balance, balance sheet and income statement (only the member companies the user may read)"),
+        new(ReportsExport, "Export the group reports to Excel"),
+        new(Replay, "Send the consolidation run events again, for a module that joined later (Reporting)")
     ];
 }

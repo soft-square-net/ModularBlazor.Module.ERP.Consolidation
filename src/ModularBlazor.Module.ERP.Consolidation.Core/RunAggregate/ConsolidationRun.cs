@@ -96,3 +96,9 @@ public sealed class RunsOfGroupSpec : Specification<ConsolidationRun>
 {
     public RunsOfGroupSpec(string group) => Query.Where(r => r.GroupCode == group).OrderByDescending(r => r.Year).ThenByDescending(r => r.Month).AsNoTracking();
 }
+
+/// <summary>The runs that are final or were final once (final or reopened), with their history.</summary>
+public sealed class EverFinalRunsSpec : Specification<ConsolidationRun>
+{
+    public EverFinalRunsSpec() => Query.Where(r => r.Status != RunStatuses.Draft).Include(r => r.History).AsNoTracking();
+}
