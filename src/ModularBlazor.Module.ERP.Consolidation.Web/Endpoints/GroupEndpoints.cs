@@ -3,6 +3,7 @@ using ModularBlazor.Module.ERP.Consolidation.UseCases.Chart;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Eliminations;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Groups;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Mapping;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Runs;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Web.Endpoints;
@@ -39,6 +40,12 @@ public static class GroupEndpoints
         group.MapPost("/{code}/eliminations", CreateRuleAsync).RequirePermission(ConsolidationPermissions.EliminationsWrite).WithName("Consolidation_CreateEliminationRule");
         group.MapPut("/{code}/eliminations/{rule}", UpdateRuleAsync).RequirePermission(ConsolidationPermissions.EliminationsWrite).WithName("Consolidation_UpdateEliminationRule");
         group.MapDelete("/{code}/eliminations/{rule}", DeleteRuleAsync).RequirePermission(ConsolidationPermissions.EliminationsWrite).WithName("Consolidation_DeleteEliminationRule");
+        group.MapGet("/{code}/runs", ListRunsAsync).RequirePermission(ConsolidationPermissions.RunsRead).WithName("Consolidation_ListRuns");
+        group.MapGet("/{code}/runs/{year:int}/{month:int}", GetRunAsync).RequirePermission(ConsolidationPermissions.RunsRead).WithName("Consolidation_GetRun");
+        group.MapPost("/{code}/runs", CreateRunAsync).RequirePermission(ConsolidationPermissions.RunsWrite).WithName("Consolidation_CreateRun");
+        group.MapDelete("/{code}/runs/{year:int}/{month:int}", DeleteRunAsync).RequirePermission(ConsolidationPermissions.RunsWrite).WithName("Consolidation_DeleteRun");
+        group.MapPost("/{code}/runs/{year:int}/{month:int}/finalize", FinalizeRunAsync).RequirePermission(ConsolidationPermissions.RunsFinalize).WithName("Consolidation_FinalizeRun");
+        group.MapPost("/{code}/runs/{year:int}/{month:int}/reopen", ReopenRunAsync).RequirePermission(ConsolidationPermissions.RunsReopen).WithName("Consolidation_ReopenRun");
         group.MapPost("/{code}/mapping", SetMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_SetMapping");
         group.MapDelete("/{code}/mapping/{id:int}", DeleteMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_DeleteMapping");
     }
@@ -101,6 +108,24 @@ public static class GroupEndpoints
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteRuleAsync(string code, string rule, ISender sender, CancellationToken ct) =>
         (await sender.Send(new DeleteEliminationRuleCommand(code, rule), ct)).ToNoContentResult();
+
+    private static async Task<Results<Ok<IReadOnlyList<RunSummaryDto>>, ProblemHttpResult>> ListRunsAsync(string code, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ListRunsQuery(code), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<RunDto>, ProblemHttpResult>> GetRunAsync(string code, int year, int month, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new GetRunQuery(code, year, month), ct)).ToOkResult();
+
+    private static async Task<Results<Created<RunSummaryDto>, ProblemHttpResult>> CreateRunAsync(string code, RunPeriod b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new CreateRunCommand(code, b), ct)).ToCreatedResult(x => $"groups/{x.GroupCode}/runs/{x.Year}/{x.Month}");
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteRunAsync(string code, int year, int month, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new DeleteRunCommand(code, year, month), ct)).ToNoContentResult();
+
+    private static async Task<Results<Ok<RunSummaryDto>, ProblemHttpResult>> FinalizeRunAsync(string code, int year, int month, FinalizeInput b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new FinalizeRunCommand(code, year, month, b.Version), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<RunSummaryDto>, ProblemHttpResult>> ReopenRunAsync(string code, int year, int month, ReopenInput b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ReopenRunCommand(code, year, month, b.Version, b.Reason), ct)).ToOkResult();
 
     private static async Task<Results<Ok<MappingDto>, ProblemHttpResult>> SetMappingAsync(string code, NewMapping b, ISender sender, CancellationToken ct) =>
         (await sender.Send(new SetMappingCommand(code, b.Input), ct)).ToOkResult();

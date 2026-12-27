@@ -5,7 +5,8 @@ namespace ModularBlazor.Module.ERP.Consolidation.IntegrationTests.Data;
 /// <summary>An access check for tests: the user holds every permission for the given scopes (<see cref="AccessScope.Tenant"/> for all companies).</summary>
 internal sealed class TestAccess(params string[] scopes) : IAccessScopes
 {
-    public string? UserId => "ann";
+    public string User { get; init; } = "ann";
+    public string? UserId => User;
     public Task<bool> HasPermissionAsync(string permission, CancellationToken ct = default) => Task.FromResult(scopes.Length > 0);
     public Task<bool> HasPermissionAsync(string permission, IReadOnlyCollection<string> resourceScopes, CancellationToken ct = default) =>
         Task.FromResult(scopes.Contains(AccessScope.Tenant) || resourceScopes.Any(scopes.Contains));

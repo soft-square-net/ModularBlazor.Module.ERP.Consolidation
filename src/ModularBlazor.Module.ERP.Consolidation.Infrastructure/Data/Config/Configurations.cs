@@ -7,6 +7,7 @@ using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.EliminationAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
+using ModularBlazor.Module.ERP.Consolidation.Core.RunAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.RateAggregate;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Infrastructure.Data.Config;
@@ -139,5 +140,29 @@ public sealed class EliminationRuleConfiguration : IEntityTypeConfiguration<Elim
         rule.Property(r => r.DebitAccount).HasMaxLength(Rules.PartyCodeMaxLength);
         rule.Property(r => r.CreditAccount).HasMaxLength(Rules.PartyCodeMaxLength);
         rule.HasIndex(r => new { r.TenantId, r.GroupCode, r.Code }).IsUnique();
+    }
+}
+
+public sealed class ConsolidationRunConfiguration : IEntityTypeConfiguration<ConsolidationRun>
+{
+    public void Configure(EntityTypeBuilder<ConsolidationRun> run)
+    {
+        run.ToTable("runs");
+        run.Property(r => r.GroupCode).HasMaxLength(Rules.CodeMaxLength);
+        run.Property(r => r.Status).HasMaxLength(20);
+        run.Property(r => r.FinalizedBy).HasMaxLength(200);
+        run.Ignore(r => r.IsFinal);
+        run.Ignore(r => r.WasFinal);
+        run.HasIndex(r => new { r.TenantId, r.GroupCode, r.Year, r.Month }).IsUnique();
+        run.OwnsMany(r => r.History, entry =>
+        {
+            entry.ToTable("run_entries");
+            entry.WithOwner().HasForeignKey("RunId");
+            entry.HasKey(e => e.Id);
+            entry.Property(e => e.Action).HasMaxLength(20);
+            entry.Property(e => e.By).HasMaxLength(200);
+            entry.Property(e => e.Note).HasMaxLength(500);
+        });
+        run.Navigation(r => r.History).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

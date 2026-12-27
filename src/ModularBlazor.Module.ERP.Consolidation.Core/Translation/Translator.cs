@@ -8,8 +8,11 @@ public sealed record MappedPosting(string GroupAccount, string GroupType, int Ye
 /// <summary>A rate the translation needed and could not find (<see cref="Kind"/> is closing or average).</summary>
 public sealed record RateGap(string From, string To, string Kind, string Period);
 
+/// <summary>A rate the translation used (<see cref="Kind"/> is closing or average; <see cref="Period"/> is the month).</summary>
+public sealed record RateUsed(string From, string To, string Kind, string Period, decimal Rate);
+
 /// <summary>What one member's postings come to in the group currency, per group account (net, debit positive), plus the two balancing lines.</summary>
-public sealed record MemberTranslation(IReadOnlyDictionary<string, decimal> Accounts, decimal PriorYears, decimal Reserve, IReadOnlyList<RateGap> Gaps);
+public sealed record MemberTranslation(IReadOnlyDictionary<string, decimal> Accounts, decimal PriorYears, decimal Reserve, IReadOnlyList<RateGap> Gaps, IReadOnlyList<RateUsed> Rates);
 
 /// <summary>
 /// Translates a member company's postings into the group currency up to the end of a period (<c>year</c>, <c>month</c>), on the group account each is mapped to:
@@ -25,11 +28,13 @@ public static class Translator
         var end = RateBook.EndOf(year, month);
         var gaps = new List<RateGap>();
         var seen = new HashSet<string>();
+        var used = new Dictionary<string, RateUsed>();
         decimal? Rate(string kind, int y, int m)
         {
             var value = kind == "closing" ? rates.Closing(memberCurrency, groupCurrency, end) : rates.Average(memberCurrency, groupCurrency, y, m);
             var period = kind == "closing" ? $"{year:0000}-{month:00}" : $"{y:0000}-{m:00}";
             if (value is null && seen.Add(kind + period)) gaps.Add(new RateGap(memberCurrency, groupCurrency, kind, period));
+            if (value is { } found && memberCurrency != groupCurrency) used[kind + period] = new RateUsed(memberCurrency, groupCurrency, kind, period, found);
             return value;
         }
 
@@ -52,6 +57,6 @@ public static class Translator
 
         var rounded = accounts.ToDictionary(kv => kv.Key, kv => Math.Round(kv.Value, 2, MidpointRounding.AwayFromZero));
         var priorRounded = Math.Round(prior, 2, MidpointRounding.AwayFromZero);
-        return new MemberTranslation(rounded, priorRounded, -(rounded.Values.Sum() + priorRounded), gaps);
+        return new MemberTranslation(rounded, priorRounded, -(rounded.Values.Sum() + priorRounded), gaps, [.. used.Values.OrderBy(r => r.Kind, StringComparer.Ordinal).ThenBy(r => r.Period, StringComparer.Ordinal)]);
     }
 }

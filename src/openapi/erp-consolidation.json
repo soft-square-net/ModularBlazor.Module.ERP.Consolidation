@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Consolidation",
-    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events. G2: translation into the group currency from MasterData's rates. G3: intercompany elimination rules and the eliminations they make.",
-    "version": "0.4.0"
+    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events. G2: translation into the group currency from MasterData's rates. G3: intercompany elimination rules and the eliminations they make. G4: runs per group and month (draft, final, reopened) with frozen figures.",
+    "version": "0.5.0"
   },
   "servers": [
     {
@@ -699,6 +699,288 @@
         }
       }
     },
+    "/api/erp-consolidation/groups/{code}/runs": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_ListRuns",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_CreateRun",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunPeriod"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/runs/{year}/{month}": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_GetRun",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_DeleteRun",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/runs/{year}/{month}/finalize": {
+      "post": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_FinalizeRun",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/runs/{year}/{month}/reopen": {
+      "post": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_ReopenRun",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/erp-consolidation/groups/{code}/mapping/{id}": {
       "delete": {
         "tags": [
@@ -999,6 +1281,56 @@
             "items": {
               "$ref": "#/components/schemas/EliminationEntryDto"
             }
+          }
+        }
+      },
+      "FinalizeInput": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FrozenMappingDto": {
+        "required": [
+          "companyCode",
+          "memberAccount",
+          "groupAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "memberAccount": {
+            "type": "string"
+          },
+          "groupAccount": {
+            "type": "string"
+          }
+        }
+      },
+      "FrozenRuleDto": {
+        "required": [
+          "code",
+          "debitAccount",
+          "creditAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "debitAccount": {
+            "type": "string"
+          },
+          "creditAccount": {
+            "type": "string"
           }
         }
       },
@@ -1442,6 +1774,53 @@
           }
         }
       },
+      "RateUsedDto": {
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "period",
+          "rate"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ReopenInput": {
+        "required": [
+          "version",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RuleEdit": {
         "required": [
           "version",
@@ -1504,6 +1883,166 @@
           }
         }
       },
+      "RunDto": {
+        "required": [
+          "run",
+          "history",
+          "frozen",
+          "restricted",
+          "figures"
+        ],
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunSummaryDto"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunEntryDto"
+            }
+          },
+          "frozen": {
+            "type": "boolean"
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "figures": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunFigures"
+              }
+            ]
+          }
+        }
+      },
+      "RunEntryDto": {
+        "required": [
+          "action",
+          "at",
+          "by",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RunFigures": {
+        "required": [
+          "translation",
+          "eliminations",
+          "mapping",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "translation": {
+            "$ref": "#/components/schemas/TranslationDto"
+          },
+          "eliminations": {
+            "$ref": "#/components/schemas/EliminationsDto"
+          },
+          "mapping": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrozenMappingDto"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrozenRuleDto"
+            }
+          }
+        }
+      },
+      "RunPeriod": {
+        "required": [
+          "year",
+          "month"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RunSummaryDto": {
+        "required": [
+          "id",
+          "groupCode",
+          "year",
+          "month",
+          "status",
+          "finalizedAt",
+          "finalizedBy",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "groupCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "finalizedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "finalizedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TranslationDto": {
         "required": [
           "group",
@@ -1517,7 +2056,8 @@
           "lines",
           "priorYears",
           "reserve",
-          "missing"
+          "missing",
+          "rates"
         ],
         "type": "object",
         "properties": {
@@ -1567,6 +2107,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MissingRateDto"
+            }
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateUsedDto"
             }
           }
         }

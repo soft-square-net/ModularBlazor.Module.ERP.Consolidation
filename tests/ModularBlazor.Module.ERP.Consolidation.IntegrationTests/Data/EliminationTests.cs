@@ -59,7 +59,7 @@ public sealed class EliminationTests(PostgreSqlDatabase database) : IClassFixtur
     private static GetEliminationsHandler Result(ConsolidationDbContext c, params string[] scopes) =>
         new(new TranslationReader(new EfRepository<Group>(c), new EfRepository<CompanyCopy>(c), new EfRepository<GroupAccount>(c), new EfRepository<AccountMapping>(c),
             new EfRepository<MemberAccountCopy>(c), new EfRepository<MemberBalance>(c), new EfRepository<RateCopy>(c), new CompanyScopes(new TestAccess(scopes))),
-            new EfRepository<EliminationRule>(c), new EfRepository<GroupAccount>(c));
+            new EliminationReader(new EfRepository<EliminationRule>(c), new EfRepository<GroupAccount>(c)));
 
     [Fact]
     public async Task ARuleNeedsTwoSwitchedOnAccountsOfTheGroupChartAndAUniqueCode()

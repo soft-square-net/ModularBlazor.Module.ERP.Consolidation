@@ -66,6 +66,7 @@ public sealed class TranslationRules
         result.Reserve.ShouldBe(-17.00m);
         (result.Accounts.Values.Sum() + result.PriorYears + result.Reserve).ShouldBe(0m);
         result.Gaps.ShouldBeEmpty();
+        result.Rates.Select(r => $"{r.Kind} {r.Period} {r.Rate}").ShouldBe(["average 2026-12 0.02", "average 2027-01 0.03", "average 2027-02 0.05", "closing 2027-02 0.05"]);
     }
 
     [Fact]

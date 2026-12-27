@@ -470,6 +470,58 @@ namespace ModularBlazor.Module.ERP.Consolidation.Infrastructure.Data.Migrations.
                     b.ToTable("erp_consolidation_exchange_rates", (string)null);
                 });
 
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Consolidation.Core.RunAggregate.ConsolidationRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("FinalizedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("FinalizedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("GroupCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Snapshot")
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "GroupCode", "Year", "Month")
+                        .IsUnique();
+
+                    b.ToTable("erp_consolidation_runs", (string)null);
+                });
+
             modelBuilder.Entity("soft.square.net.WebApi.Data.Messaging.InboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -568,6 +620,49 @@ namespace ModularBlazor.Module.ERP.Consolidation.Infrastructure.Data.Migrations.
                         });
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Consolidation.Core.RunAggregate.ConsolidationRun", b =>
+                {
+                    b.OwnsMany("ModularBlazor.Module.ERP.Consolidation.Core.RunAggregate.RunEntry", "History", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("NUMBER(10)");
+
+                            OraclePropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<string>("Action")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("NVARCHAR2(20)");
+
+                            b1.Property<DateTimeOffset>("At")
+                                .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                            b1.Property<string>("By")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("NVARCHAR2(200)");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(500)
+                                .HasColumnType("NVARCHAR2(500)");
+
+                            b1.Property<int>("RunId")
+                                .HasColumnType("NUMBER(10)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RunId");
+
+                            b1.ToTable("run_entries", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RunId");
+                        });
+
+                    b.Navigation("History");
                 });
 #pragma warning restore 612, 618
         }

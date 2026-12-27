@@ -1,0 +1,264 @@
+@page "/erp-consolidation/runs"
+@inherits ConsolidationPageBase
+
+@* A group's consolidation runs: one per month, draft until made final (the figures are then frozen), reopened with a reason. Small tables with an action per row and plain forms (MudTail's data table has row click only). *@
+
+<PageHeader Title="@L["Runs"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="StartAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Group"]
+        <select id="rp-group" class="mud-input-slot" value="@_group" @onchange="ChooseGroupAsync" disabled="@Busy">
+          @foreach (var g in _groups)
+          {
+            <option value="@g.Code">@($"{g.Code} - {Name(g.NameEn, g.NameAr)}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Year"]<input id="rp-year" class="mud-input-slot" type="number" min="2000" max="2100" @bind="_year" disabled="@Busy" /></label>
+      <label class="rp-field">@L["Month"]<input id="rp-month" class="mud-input-slot" type="number" min="1" max="12" @bind="_month" disabled="@Busy" /></label>
+      <button type="submit" id="rp-start" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _group.Length == 0)">@L["Start run"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-runs-card">
+    @if (_runs.Count > 0)
+    {
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-runs">
+          <thead><tr><th>@L["Period"]</th><th>@L["Status"]</th><th>@L["Made final by"]</th><th>@L["Made final at"]</th><th></th></tr></thead>
+          <tbody>
+            @foreach (var r in _runs)
+            {
+              <tr data-run="@($"{r.Year}-{r.Month:00}")">
+                <td><bdi dir="ltr">@($"{r.Year}-{r.Month:00}")</bdi></td>
+                <td>@StatusText(r.Status)</td>
+                <td>@r.FinalizedBy</td>
+                <td><bdi dir="ltr">@(r.FinalizedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</bdi></td>
+                <td class="rp-row-actions-cell">
+                  <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-r-open" @onclick="() => OpenAsync(r)" disabled="@Busy">@L["Open"]</button>
+                  @if (r.Status != "final")
+                  {
+                    <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-r-final" @onclick="() => FinalizeAsync(r)" disabled="@Busy">@L["Make final"]</button>
+                    <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small rp-r-delete" @onclick="() => DeleteAsync(r)" disabled="@Busy">@L["Delete"]</button>
+                  }
+                  else
+                  {
+                    <button type="button" class="mud-button-root mud-button-text mud-button-warning mud-button-small rp-r-reopen" @onclick="() => AskReopen(r)" disabled="@Busy">@L["Reopen"]</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    else { <p class="rp-muted" id="rp-no-runs">@L["No runs yet."]</p> }
+  </section>
+
+  @if (_reopen is { } re)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-reopen-card">
+      <h2 class="mud-typography mud-typography-h6">@string.Format(L["Reopen {0}-{1}"].Value, re.Year, re.Month.ToString("00"))</h2>
+      <form id="rp-reopen-form" @onsubmit="ReopenAsync" @onsubmit:preventDefault>
+        <div class="rp-form">
+          <label class="rp-field">@L["Reason"]<input id="rp-reason" class="mud-input-slot" required maxlength="500" @bind="_reason" /></label>
+        </div>
+        <div class="rp-row-actions">
+          <button type="submit" id="rp-reopen-save" class="mud-button-root mud-button-filled mud-button-warning mud-button-medium" disabled="@Busy">@L["Reopen"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _reopen = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (_open is { } o)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-detail-card">
+      <h2 class="mud-typography mud-typography-h6">@($"{o.Run.Year}-{o.Run.Month:00}") - @StatusText(o.Run.Status)</h2>
+      <p class="rp-muted" id="rp-frozen">@(o.Frozen ? L["These figures are frozen: later changes to rates, mapping or rules do not touch them."] : L["These figures are worked out now from the current rates, mapping and rules."])</p>
+      @if (o.Restricted)
+      {
+        <p class="mud-typography mud-typography-body2 rp-error" id="rp-restricted" role="alert">@(o.Frozen ? L["The figures are left out because you may not read every member company."] : L["Only the companies you may read are shown."])</p>
+      }
+      @if (o.Figures is { } fig)
+      {
+        var t = fig.Translation;
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-figures">
+            <thead>
+              <tr>
+                <th>@L["Code"]</th><th>@L["Name"]</th>
+                @foreach (var m in t.Members) { <th class="rp-num"><bdi dir="ltr">@m.CompanyCode</bdi> (@m.Currency)</th> }
+                <th class="rp-num">@L["Group total"] (@t.Currency)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach (var line in t.Lines) { @Row(line, line.Code) }
+              @Row(t.PriorYears, "prior")
+              @Row(t.Reserve, "reserve")
+            </tbody>
+          </table>
+        </div>
+        @if (fig.Eliminations.Entries.Count > 0)
+        {
+          <h3 class="mud-typography mud-typography-subtitle1">@L["Eliminations"]</h3>
+          <table class="rp-table" id="rp-elims">
+            <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th class="rp-num">@L["Debit"]</th><th class="rp-num">@L["Credit"]</th></tr></thead>
+            <tbody>
+              @foreach (var x in fig.Eliminations.Entries)
+              {
+                <tr data-entry="@x.Account">
+                  <td><bdi dir="ltr">@x.Account</bdi></td><td>@Name(x.NameEn, x.NameAr)</td>
+                  <td class="rp-num" dir="ltr">@(x.Amount > 0m ? x.Amount.ToString("N2") : "")</td>
+                  <td class="rp-num" dir="ltr">@(x.Amount < 0m ? (-x.Amount).ToString("N2") : "")</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (fig.Eliminations.Rules.Any(x => x.Difference != 0m))
+        {
+          <p class="mud-typography mud-typography-body2 rp-difference" id="rp-differences">@L["Some eliminations have a difference between the two sides; see the Eliminations screen."]</p>
+        }
+        @if (t.Missing.Count > 0 || t.UnmappedCount > 0)
+        {
+          <p class="mud-typography mud-typography-body2 rp-error" id="rp-incomplete" role="alert">@L["The translation is not complete (missing rates or unmapped accounts), so this run cannot be made final yet."]</p>
+        }
+        <h3 class="mud-typography mud-typography-subtitle1">@L["Rates used"]</h3>
+        @if (t.Rates.Count > 0)
+        {
+          <table class="rp-table" id="rp-rates">
+            <thead><tr><th>@L["Pair"]</th><th>@L["Kind"]</th><th>@L["Period"]</th><th class="rp-num">@L["Rate"]</th></tr></thead>
+            <tbody>
+              @foreach (var r in t.Rates)
+              {
+                <tr><td><bdi dir="ltr">@r.From/@r.To</bdi></td><td>@(r.Kind == "closing" ? L["closing rate"] : L["average rate"])</td><td><bdi dir="ltr">@r.Period</bdi></td><td class="rp-num" dir="ltr">@r.Rate.ToString("0.########")</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+        else { <p class="rp-muted">@L["No rates were needed."]</p> }
+      }
+      <h3 class="mud-typography mud-typography-subtitle1">@L["History"]</h3>
+      <table class="rp-table" id="rp-history">
+        <thead><tr><th>@L["When"]</th><th>@L["By"]</th><th>@L["What"]</th><th>@L["Reason"]</th></tr></thead>
+        <tbody>
+          @foreach (var h in o.History)
+          {
+            <tr data-action="@h.Action"><td><bdi dir="ltr">@h.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></td><td>@h.By</td><td>@ActionText(h.Action)</td><td>@h.Note</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>
+
+@code {
+  private List<GroupDto> _groups = [];
+  private string _group = "";
+  private int _year = DateTime.Today.Year;
+  private int _month = DateTime.Today.Month;
+  private List<RunSummaryDto> _runs = [];
+  private RunDto? _open;
+  private RunSummaryDto? _reopen;
+  private string _reason = "";
+
+  private RenderFragment Row(TranslationLineDto line, string key) => @<tr data-line="@key">
+    <td><bdi dir="ltr">@line.Code</bdi></td>
+    <td>@Name(line.NameEn, line.NameAr)</td>
+    @foreach (var m in line.Members) { <td class="rp-num" dir="ltr">@m.Amount.ToString("N2")</td> }
+    <td class="rp-num" dir="ltr"><strong>@line.Total.ToString("N2")</strong></td>
+  </tr>;
+
+  private string StatusText(string status) => status switch
+  {
+    "final" => L["Final"].Value,
+    "reopened" => L["Reopened"].Value,
+    _ => L["Draft"].Value
+  };
+
+  private string ActionText(string action) => action switch
+  {
+    "finalized" => L["Made final"].Value,
+    "reopened" => L["Reopened"].Value,
+    _ => L["Started"].Value
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _groups = [.. await Api.ListGroupsAsync(null)];
+      _group = _groups.FirstOrDefault()?.Code ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task ChooseGroupAsync(ChangeEventArgs e)
+  {
+    _group = e.Value?.ToString() ?? "";
+    (_open, _reopen) = (null, null);
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    if (_group.Length == 0) return;
+    await RunAsync(async () => _runs = [.. await Api.ListRunsAsync(_group)]);
+  }
+
+  private async Task StartAsync()
+  {
+    var started = await RunAsync(async () =>
+    {
+      await Api.CreateRunAsync(_group, new RunPeriod { Year = _year, Month = _month });
+      await MudTail.ToastAsync(L["Saved."], "success");
+    });
+    if (started) await LoadAsync();
+  }
+
+  private async Task OpenAsync(RunSummaryDto r) => await RunAsync(async () => _open = await Api.GetRunAsync(_group, r.Year, r.Month));
+
+  private async Task FinalizeAsync(RunSummaryDto r)
+  {
+    var done = await RunAsync(async () =>
+    {
+      await Api.FinalizeRunAsync(_group, r.Year, r.Month, new FinalizeInput { Version = r.Version });
+      await MudTail.ToastAsync(L["The run is final."], "success");
+    });
+    if (done) { await LoadAsync(); await OpenAsync(r); }
+  }
+
+  private void AskReopen(RunSummaryDto r) => (_reopen, _reason) = (r, "");
+
+  private async Task ReopenAsync()
+  {
+    if (_reopen is not { } r) return;
+    var done = await RunAsync(async () =>
+    {
+      await Api.ReopenRunAsync(_group, r.Year, r.Month, new ReopenInput { Version = r.Version, Reason = _reason });
+      await MudTail.ToastAsync(L["The run is reopened."], "success");
+      _reopen = null;
+    });
+    if (done) { await LoadAsync(); await OpenAsync(r); }
+  }
+
+  private async Task DeleteAsync(RunSummaryDto r)
+  {
+    var deleted = await RunAsync(async () =>
+    {
+      await Api.DeleteRunAsync(_group, r.Year, r.Month);
+      await MudTail.ToastAsync(L["Deleted."], "success");
+      _open = null;
+    });
+    if (deleted) await LoadAsync();
+  }
+}

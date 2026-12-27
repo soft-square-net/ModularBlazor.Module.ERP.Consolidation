@@ -8,7 +8,8 @@ public sealed class PermissionsAndEvents
     public void ThePermissionsAreUnderThePrefix()
     {
         ConsolidationPermissions.All.Select(p => p.Name).ShouldBe(
-            ["erp-consolidation.read", "erp-consolidation.groups.read", "erp-consolidation.groups.write", "erp-consolidation.chart.write", "erp-consolidation.mapping.write", "erp-consolidation.eliminations.write"]);
+            ["erp-consolidation.read", "erp-consolidation.groups.read", "erp-consolidation.groups.write", "erp-consolidation.chart.write", "erp-consolidation.mapping.write", "erp-consolidation.eliminations.write",
+             "erp-consolidation.runs.read", "erp-consolidation.runs.write", "erp-consolidation.runs.finalize", "erp-consolidation.runs.reopen"]);
         ConsolidationPermissions.All.ShouldAllBe(p => p.Name.StartsWith("erp-consolidation."));
     }
 

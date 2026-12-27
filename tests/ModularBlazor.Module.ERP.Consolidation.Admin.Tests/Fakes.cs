@@ -91,6 +91,32 @@ public sealed class FakeApi : HttpMessageHandler
               "entries": [ { "account": "1500", "nameEn": "IC receivable", "nameAr": "ذمم مدينة", "amount": -100 }, { "account": "2500", "nameEn": "IC payable", "nameAr": "ذمم دائنة", "amount": 100 } ] }
             """,
         ["POST /api/erp-consolidation/groups/NILE/eliminations"] = """{ "id": 2, "groupCode": "NILE", "code": "TRADE", "nameEn": "Trade", "nameAr": "", "debitAccount": "4900", "creditAccount": "5900", "isActive": true, "version": 0 }""",
+        ["/api/erp-consolidation/groups/NILE/runs"] = """
+            [ { "id": 1, "groupCode": "NILE", "year": 2027, "month": 1, "status": "draft", "finalizedAt": null, "finalizedBy": null, "version": 0 },
+              { "id": 2, "groupCode": "NILE", "year": 2026, "month": 12, "status": "final", "finalizedAt": "2027-01-05T09:00:00Z", "finalizedBy": "bob", "version": 1 } ]
+            """,
+        ["/api/erp-consolidation/groups/NILE/runs/2027/1"] = """
+            { "run": { "id": 1, "groupCode": "NILE", "year": 2027, "month": 1, "status": "draft", "finalizedAt": null, "finalizedBy": null, "version": 0 },
+              "history": [ { "action": "created", "at": "2027-02-01T09:00:00Z", "by": "ann", "note": null } ], "frozen": false, "restricted": false,
+              "figures": { "translation": { "group": "NILE", "currency": "USD", "year": 2027, "month": 1, "complete": true, "unmappedCount": 0, "restricted": false,
+                "members": [ { "companyCode": "HQ", "currency": "EGP" } ],
+                "lines": [ { "code": "1000", "nameEn": "Cash", "nameAr": "نقد", "type": "asset", "members": [ { "companyCode": "HQ", "amount": 50 } ], "total": 50 } ],
+                "priorYears": { "code": "", "nameEn": "Results of earlier years", "nameAr": "نتائج السنوات السابقة", "type": "equity", "members": [ { "companyCode": "HQ", "amount": 0 } ], "total": 0 },
+                "reserve": { "code": "", "nameEn": "Translation reserve", "nameAr": "احتياطي الترجمة", "type": "equity", "members": [ { "companyCode": "HQ", "amount": -50 } ], "total": -50 },
+                "missing": [], "rates": [ { "from": "EGP", "to": "USD", "kind": "closing", "period": "2027-01", "rate": 0.05 } ] },
+              "eliminations": { "group": "NILE", "currency": "USD", "year": 2027, "month": 1, "complete": true, "restricted": false,
+                "rules": [ { "code": "BAL", "nameEn": "Balances", "nameAr": "أرصدة", "debitAccount": "2500", "creditAccount": "1500", "debitSide": 100, "creditSide": 120, "eliminated": 100, "difference": 20 } ],
+                "entries": [ { "account": "1500", "nameEn": "IC receivable", "nameAr": "ذمم مدينة", "amount": -100 } ] },
+              "mapping": [], "rules": [] } }
+            """,
+        ["/api/erp-consolidation/groups/NILE/runs/2026/12"] = """
+            { "run": { "id": 2, "groupCode": "NILE", "year": 2026, "month": 12, "status": "final", "finalizedAt": "2027-01-05T09:00:00Z", "finalizedBy": "bob", "version": 1 },
+              "history": [ { "action": "created", "at": "2027-01-01T09:00:00Z", "by": "ann", "note": null }, { "action": "finalized", "at": "2027-01-05T09:00:00Z", "by": "bob", "note": null } ],
+              "frozen": true, "restricted": true, "figures": null }
+            """,
+        ["POST /api/erp-consolidation/groups/NILE/runs"] = """{ "id": 3, "groupCode": "NILE", "year": 2027, "month": 2, "status": "draft", "finalizedAt": null, "finalizedBy": null, "version": 0 }""",
+        ["POST /api/erp-consolidation/groups/NILE/runs/2027/1/finalize"] = """{ "id": 1, "groupCode": "NILE", "year": 2027, "month": 1, "status": "final", "finalizedAt": "2027-02-01T09:00:00Z", "finalizedBy": "ann", "version": 1 }""",
+        ["POST /api/erp-consolidation/groups/NILE/runs/2026/12/reopen"] = """{ "id": 2, "groupCode": "NILE", "year": 2026, "month": 12, "status": "reopened", "finalizedAt": null, "finalizedBy": null, "version": 2 }""",
         ["/api/erp-consolidation/groups/NILE/mapping"] = """
             [ { "id": 5, "groupCode": "NILE", "companyCode": "HQ", "memberAccount": "A-1", "groupAccountCode": "1000", "groupAccountNameEn": "Cash", "groupAccountNameAr": "النقدية" } ]
             """,

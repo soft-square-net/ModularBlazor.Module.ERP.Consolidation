@@ -20,14 +20,17 @@ public sealed record TranslationMemberDto(string CompanyCode, string Currency);
 /// <param name="Kind">closing, average, or currency (the member company is not known yet).</param>
 public sealed record MissingRateDto(string From, string To, string Kind, string Period);
 
+public sealed record RateUsedDto(string From, string To, string Kind, string Period, decimal Rate);
+
 /// <param name="Complete">Every needed rate was found and every account with postings is mapped.</param>
 /// <param name="UnmappedCount">Member accounts with postings and no mapping; their amounts are not in the lines.</param>
 /// <param name="Restricted">Some members are left out because the caller may not read them.</param>
 /// <param name="PriorYears">The results of earlier years of the revenue and expense accounts.</param>
 /// <param name="Reserve">The translation difference that makes each member add up to nothing.</param>
+/// <param name="Rates">The rates the figures were translated at.</param>
 public sealed record TranslationDto(
     string Group, string Currency, int Year, int Month, bool Complete, int UnmappedCount, bool Restricted,
-    IReadOnlyList<TranslationMemberDto> Members, IReadOnlyList<TranslationLineDto> Lines, TranslationLineDto PriorYears, TranslationLineDto Reserve, IReadOnlyList<MissingRateDto> Missing);
+    IReadOnlyList<TranslationMemberDto> Members, IReadOnlyList<TranslationLineDto> Lines, TranslationLineDto PriorYears, TranslationLineDto Reserve, IReadOnlyList<MissingRateDto> Missing, IReadOnlyList<RateUsedDto> Rates);
 
 public sealed record GetTranslationQuery(string Group, int Year, int Month) : IQuery<Result<TranslationDto>>;
 
@@ -58,6 +61,7 @@ public sealed class TranslationReader(
 
         var results = new Dictionary<string, MemberTranslation>();
         var missing = new List<MissingRateDto>();
+        var usedRates = new List<RateUsedDto>();
         var unmapped = new HashSet<(string, string)>();
         foreach (var company in allowed)
         {
@@ -75,6 +79,7 @@ public sealed class TranslationReader(
             }
             var translation = Translator.Translate(copy.BaseCurrency, group.Currency, postings, book, query.Year, query.Month);
             results[company] = translation;
+            usedRates.AddRange(translation.Rates.Select(r => new RateUsedDto(r.From, r.To, r.Kind, r.Period, r.Rate)));
             missing.AddRange(translation.Gaps.Select(g => new MissingRateDto(g.From, g.To, g.Kind, g.Period)));
         }
 
@@ -93,7 +98,8 @@ public sealed class TranslationReader(
             group.Code, group.Currency, query.Year, query.Month, distinctMissing.Count == 0 && unmapped.Count == 0, unmapped.Count, allowed.Count < everyone.Count,
             [.. columns.Select(c => new TranslationMemberDto(c, copies[c].BaseCurrency))], lines,
             Line("", "Results of earlier years", "نتائج السنوات السابقة", "equity", t => t.PriorYears),
-            Line("", "Translation reserve", "احتياطي الترجمة", "equity", t => t.Reserve), distinctMissing));
+            Line("", "Translation reserve", "احتياطي الترجمة", "equity", t => t.Reserve), distinctMissing,
+            [.. usedRates.DistinctBy(r => (r.From, r.To, r.Kind, r.Period)).OrderBy(r => r.From, StringComparer.Ordinal).ThenBy(r => r.Kind, StringComparer.Ordinal).ThenBy(r => r.Period, StringComparer.Ordinal)]));
     }
 }
 

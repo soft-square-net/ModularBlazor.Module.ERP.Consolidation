@@ -104,20 +104,11 @@ public sealed record EliminationEntryDto(string Account, string NameEn, string N
 public sealed record EliminationsDto(
     string Group, string Currency, int Year, int Month, bool Complete, bool Restricted, IReadOnlyList<EliminationOutcomeDto> Rules, IReadOnlyList<EliminationEntryDto> Entries);
 
-public sealed record GetEliminationsQuery(string Group, int Year, int Month) : IQuery<Result<EliminationsDto>>;
-
-/// <summary>
-/// The intercompany eliminations of a group for a month: the active rules, in code order, run on the group's translated balances (nothing is stored). The difference of a rule is the part
-/// of one side no other side matches.
-/// </summary>
-public sealed class GetEliminationsHandler(TranslationReader translation, IReadRepository<EliminationRule> rules, IReadRepository<GroupAccount> chart) : IQueryHandler<GetEliminationsQuery, Result<EliminationsDto>>
+/// <summary>Runs a group's active elimination rules, in code order, on already translated balances. Nothing is stored.</summary>
+public sealed class EliminationReader(IReadRepository<EliminationRule> rules, IReadRepository<GroupAccount> chart)
 {
-    public async ValueTask<Result<EliminationsDto>> Handle(GetEliminationsQuery query, CancellationToken ct)
+    public async Task<EliminationsDto> ComputeAsync(TranslationDto t, CancellationToken ct)
     {
-        var translated = await translation.ReadAsync(new GetTranslationQuery(query.Group, query.Year, query.Month), ct);
-        if (!translated.IsSuccess) return translated.As<TranslationDto, EliminationsDto>();
-        var t = translated.Value;
-
         var active = await rules.ListAsync(new EliminationRulesSpec(t.Group, activeOnly: true), ct);
         var names = (await chart.ListAsync(new GroupAccountsSpec(t.Group), ct)).ToDictionary(a => a.Code);
         var balances = t.Lines.ToDictionary(l => l.Code, l => l.Total, StringComparer.Ordinal);
@@ -127,5 +118,18 @@ public sealed class GetEliminationsHandler(TranslationReader translation, IReadR
         return new EliminationsDto(t.Group, t.Currency, t.Year, t.Month, t.Complete, t.Restricted,
             [.. outcomes.Select(o => new EliminationOutcomeDto(o.Code, byCode[o.Code].NameEn, byCode[o.Code].NameAr, byCode[o.Code].DebitAccount, byCode[o.Code].CreditAccount, o.DebitSide, o.CreditSide, o.Eliminated, o.Difference))],
             [.. entries.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new EliminationEntryDto(e.Key, names.GetValueOrDefault(e.Key)?.NameEn ?? e.Key, names.GetValueOrDefault(e.Key)?.NameAr ?? e.Key, e.Value))]);
+    }
+}
+
+public sealed record GetEliminationsQuery(string Group, int Year, int Month) : IQuery<Result<EliminationsDto>>;
+
+/// <summary>The intercompany eliminations of a group for a month, worked out live from the translation (nothing is stored). The difference of a rule is the part of one side no other side matches.</summary>
+public sealed class GetEliminationsHandler(TranslationReader translation, EliminationReader eliminations) : IQueryHandler<GetEliminationsQuery, Result<EliminationsDto>>
+{
+    public async ValueTask<Result<EliminationsDto>> Handle(GetEliminationsQuery query, CancellationToken ct)
+    {
+        var translated = await translation.ReadAsync(new GetTranslationQuery(query.Group, query.Year, query.Month), ct);
+        if (!translated.IsSuccess) return translated.As<TranslationDto, EliminationsDto>();
+        return await eliminations.ComputeAsync(translated.Value, ct);
     }
 }

@@ -8,6 +8,7 @@ using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.EliminationAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
+using ModularBlazor.Module.ERP.Consolidation.Core.RunAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.RateAggregate;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Infrastructure.Data;
@@ -33,6 +34,7 @@ public sealed class ConsolidationDbContext(DbContextOptions<ConsolidationDbConte
     public DbSet<JournalMark> JournalMarks => Set<JournalMark>();
     public DbSet<RateCopy> Rates => Set<RateCopy>();
     public DbSet<EliminationRule> EliminationRules => Set<EliminationRule>();
+    public DbSet<ConsolidationRun> Runs => Set<ConsolidationRun>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
