@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using soft.square.net.WebApi.Contracts.Tenancy;
 using soft.square.net.WebApi.Data;
+using ModularBlazor.Module.ERP.Consolidation.Core.BalanceAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
@@ -25,6 +26,9 @@ public sealed class ConsolidationDbContext(DbContextOptions<ConsolidationDbConte
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<GroupAccount> GroupAccounts => Set<GroupAccount>();
     public DbSet<AccountMapping> AccountMappings => Set<AccountMapping>();
+    public DbSet<MemberAccountCopy> MemberAccounts => Set<MemberAccountCopy>();
+    public DbSet<MemberBalance> MemberBalances => Set<MemberBalance>();
+    public DbSet<JournalMark> JournalMarks => Set<JournalMark>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

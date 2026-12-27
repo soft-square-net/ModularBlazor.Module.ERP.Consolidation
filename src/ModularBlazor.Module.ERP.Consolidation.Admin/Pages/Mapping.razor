@@ -61,6 +61,39 @@
     else { <p class="rp-muted" id="rp-no-mappings">@L["No mappings."]</p> }
   </section>
 
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-accounts-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Company accounts"]</h2>
+    <label class="rp-field rp-check"><input id="rp-unmapped-only" type="checkbox" checked="@_unmappedOnly" @onchange="ToggleUnmappedAsync" />@L["Only accounts with postings and no mapping"]</label>
+    @if (_accounts.Count > 0)
+    {
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-accounts">
+          <thead><tr><th>@L["Company"]</th><th>@L["Company account"]</th><th>@L["Type"]</th><th class="rp-num">@L["Debit"]</th><th class="rp-num">@L["Credit"]</th><th>@L["Group account"]</th><th></th></tr></thead>
+          <tbody>
+            @foreach (var a in _accounts)
+            {
+              <tr data-account="@a.CompanyCode/@a.Code">
+                <td>@a.CompanyCode</td>
+                <td><bdi dir="ltr">@a.Code</bdi> @Name(a.NameEn ?? "", a.NameAr ?? "")</td>
+                <td>@(a.Type ?? "-")</td>
+                <td class="rp-num"><bdi dir="ltr">@Money(a.Debit)</bdi></td>
+                <td class="rp-num"><bdi dir="ltr">@Money(a.Credit)</bdi></td>
+                <td>@(a.GroupAccount ?? "-")</td>
+                <td class="rp-row-actions-cell">
+                  @if (!a.IsGroup)
+                  {
+                    <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-a-map" @onclick="() => MapAccount(a)" disabled="@Busy">@L["Map"]</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    else { <p class="rp-muted" id="rp-no-accounts">@(_unmappedOnly ? L["Every account with postings is mapped."] : L["No accounts yet. Run Finance's replay for the member companies."])</p> }
+  </section>
+
   @if (_form is { } f)
   {
     <section class="mud-paper mud-elevation-2 rp-card" id="rp-mapping-form-card">
@@ -111,6 +144,10 @@
   private List<GroupAccountDto> _chart = [];
   private List<MappingDto> _mappings = [];
   private MappingForm? _form;
+  private List<MemberAccountDto> _accounts = [];
+  private bool _unmappedOnly = true;
+
+  private static string Money(decimal amount) => amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
 
   private IEnumerable<GroupMemberDto> Members => _groups.FirstOrDefault(g => g.Code == _group)?.Members ?? [];
 
@@ -143,8 +180,20 @@
   private async Task LoadAsync()
   {
     if (_group.Length == 0) return;
-    await RunAsync(async () => _mappings = [.. await Api.ListMappingsAsync(_group, string.IsNullOrEmpty(_company) ? null : _company)]);
+    await RunAsync(async () =>
+    {
+      _mappings = [.. await Api.ListMappingsAsync(_group, string.IsNullOrEmpty(_company) ? null : _company)];
+      _accounts = [.. await Api.ListMemberAccountsAsync(_group, string.IsNullOrEmpty(_company) ? null : _company, _unmappedOnly)];
+    });
   }
+
+  private async Task ToggleUnmappedAsync(ChangeEventArgs e)
+  {
+    _unmappedOnly = e.Value is true;
+    await LoadAsync();
+  }
+
+  private void MapAccount(MemberAccountDto a) => _form = new MappingForm { Company = a.CompanyCode, MemberAccount = a.Code, GroupAccount = a.GroupAccount ?? "" };
 
   private void NewMapping() => _form = new MappingForm { Company = _company };
 

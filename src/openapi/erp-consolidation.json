@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Consolidation",
-    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G0: the module, groups, chart and mapping.",
-    "version": "0.1.0"
+    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events.",
+    "version": "0.2.0"
   },
   "servers": [
     {
@@ -400,6 +400,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/accounts": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_ListMemberAccounts",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unmappedOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberAccountDto"
+                  }
                 }
               }
             }
@@ -818,6 +866,70 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "MemberAccountDto": {
+        "required": [
+          "companyCode",
+          "code",
+          "nameEn",
+          "nameAr",
+          "type",
+          "isGroup",
+          "isActive",
+          "debit",
+          "credit",
+          "groupAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isGroup": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "debit": {
+            "type": "number",
+            "format": "double"
+          },
+          "credit": {
+            "type": "number",
+            "format": "double"
+          },
+          "groupAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasActivity": {
+            "type": "boolean"
           }
         }
       },

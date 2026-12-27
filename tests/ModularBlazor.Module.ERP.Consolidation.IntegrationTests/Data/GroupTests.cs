@@ -1,4 +1,6 @@
+using soft.square.net.WebApi.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
+using ModularBlazor.Module.ERP.Consolidation.Core.BalanceAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
@@ -45,7 +47,7 @@ public sealed class GroupTests(PostgreSqlDatabase database) : IClassFixture<Post
         new CreateAccountHandler(new EfRepository<Group>(c), new EfRepository<GroupAccount>(c)).Handle(new CreateAccountCommand(group, new AccountInput(code, "Account " + code, null, type, true)), Ct).AsTask();
 
     private static Task<Result<MappingDto>> MapAsync(ConsolidationDbContext c, string group, string company, string memberAccount, string target) =>
-        new SetMappingHandler(new EfRepository<Group>(c), new EfRepository<GroupAccount>(c), new EfRepository<AccountMapping>(c))
+        new SetMappingHandler(new EfRepository<Group>(c), new EfRepository<GroupAccount>(c), new EfRepository<AccountMapping>(c), new EfRepository<MemberAccountCopy>(c))
             .Handle(new SetMappingCommand(group, new MappingInput(company, memberAccount, target)), Ct).AsTask();
 
     [Fact]
@@ -213,7 +215,8 @@ public sealed class GroupTests(PostgreSqlDatabase database) : IClassFixture<Post
         await using var b = await TenantAsync("grp10b");
         (await b.Groups.CountAsync(Ct)).ShouldBe(0);
         await using var read = database.For("grp10a");
-        var dashboard = await new GetDashboardHandler(new EfRepository<Group>(read), new EfRepository<GroupAccount>(read), new EfRepository<AccountMapping>(read), new Clock()).Handle(new GetDashboardQuery(), Ct);
-        dashboard.Value.Tiles.Select(t => (t.Code, t.Value)).ShouldBe([("groups", "1"), ("members", "2"), ("accounts", "1"), ("mappings", "1")]);
+        var dashboard = await new GetDashboardHandler(new EfRepository<Group>(read), new EfRepository<GroupAccount>(read), new EfRepository<AccountMapping>(read),
+            new EfRepository<MemberAccountCopy>(read), new EfRepository<MemberBalance>(read), new CompanyScopes(new TestAccess(AccessScope.Tenant)), new Clock()).Handle(new GetDashboardQuery(), Ct);
+        dashboard.Value.Tiles.Select(t => (t.Code, t.Value)).ShouldBe([("groups", "1"), ("members", "2"), ("accounts", "1"), ("mappings", "1"), ("unmapped", "0")]);
     }
 }

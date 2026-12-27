@@ -70,6 +70,10 @@ public sealed class FakeApi : HttpMessageHandler
             [ { "id": 1, "groupCode": "NILE", "code": "1000", "nameEn": "Cash", "nameAr": "النقدية", "type": "asset", "isActive": true, "mappedAccounts": 2, "version": 0 },
               { "id": 2, "groupCode": "NILE", "code": "4000", "nameEn": "Sales", "nameAr": "المبيعات", "type": "revenue", "isActive": false, "mappedAccounts": 0, "version": 3 } ]
             """,
+        ["/api/erp-consolidation/groups/NILE/accounts"] = """
+            [ { "companyCode": "BR", "code": "1010", "nameEn": "Bank", "nameAr": "البنك", "type": "Asset", "isGroup": false, "isActive": true, "debit": 1200.5, "credit": 200, "groupAccount": null },
+              { "companyCode": "HQ", "code": "1000", "nameEn": "Assets", "nameAr": "الأصول", "type": "Asset", "isGroup": true, "isActive": true, "debit": 0, "credit": 0, "groupAccount": null } ]
+            """,
         ["/api/erp-consolidation/groups/NILE/mapping"] = """
             [ { "id": 5, "groupCode": "NILE", "companyCode": "HQ", "memberAccount": "A-1", "groupAccountCode": "1000", "groupAccountNameEn": "Cash", "groupAccountNameAr": "النقدية" } ]
             """,

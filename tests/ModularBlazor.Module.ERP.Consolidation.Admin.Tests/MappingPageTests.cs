@@ -68,4 +68,29 @@ public sealed class MappingPageTests : ConsolidationTestContext
 
         page.WaitForAssertion(() => Api.Calls.ShouldContain(("DELETE", "/api/erp-consolidation/groups/NILE/mapping/5")));
     });
+
+    [Fact]
+    public void TheAccountsCardListsAccountsWithPostingsAndOffersMapOnlyOnPostingAccounts() => InCulture("en", () =>
+    {
+        var page = Render();
+
+        page.WaitForAssertion(() => page.Find("#rp-accounts"));
+        page.FindAll("#rp-accounts tbody tr").Select(r => r.GetAttribute("data-account")).ShouldBe(["BR/1010", "HQ/1000"]);
+        page.Find("#rp-accounts tr[data-account='BR/1010']").TextContent.ShouldContain("1,200.50");
+        page.FindAll("#rp-accounts tr[data-account='HQ/1000'] button").Count.ShouldBe(0);
+        Api.Calls.ShouldContain(("GET", "/api/erp-consolidation/groups/NILE/accounts"));
+    });
+
+    [Fact]
+    public void MapOnAnAccountOpensTheFormFilledWithItsCompanyAndCode() => InCulture("en", () =>
+    {
+        var page = Render();
+
+        page.WaitForAssertion(() => page.Find("#rp-accounts"));
+        page.Find("#rp-accounts tr[data-account='BR/1010'] .rp-a-map").Click();
+
+        page.WaitForAssertion(() => page.Find("#rp-mapping-form"));
+        page.Find("#rp-m-company").GetAttribute("value").ShouldBe("BR");
+        page.Find("#rp-m-account").GetAttribute("value").ShouldBe("1010");
+    });
 }

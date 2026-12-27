@@ -7,9 +7,9 @@ namespace ModularBlazor.Module.ERP.Consolidation.Web;
 
 public sealed class ConsolidationModule : IRuntimeModule
 {
-    public ModuleManifest Manifest { get; } = new("erp-consolidation", "Consolidation", "0.1.0", "erp-consolidation")
+    public ModuleManifest Manifest { get; } = new("erp-consolidation", "Consolidation", "0.2.0", "erp-consolidation")
     {
-        Description = "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G0: the module, groups, chart and mapping.",
+        Description = "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events.",
         DefaultSettings = new Dictionary<string, string?> { ["Consolidation:ApiBaseUrl"] = "" },
         Permissions = ConsolidationPermissions.All,
         Subscriptions = ConsolidationEvents.Subscriptions

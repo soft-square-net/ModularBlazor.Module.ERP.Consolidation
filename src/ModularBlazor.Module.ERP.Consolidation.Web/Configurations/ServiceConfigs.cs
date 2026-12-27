@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using soft.square.net.WebApi.Contracts.Messaging;
 using ModularBlazor.Module.ERP.Consolidation.Infrastructure;
 using ModularBlazor.Module.ERP.Consolidation.UseCases;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Balances;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Companies;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Web.Configurations;
@@ -15,10 +16,13 @@ public static class ServiceConfigs
         services.Configure<ConsolidationOptions>(settings.GetSection("Consolidation"));
         services.AddInfrastructureServices();
         services.AddScoped<CompanyDirectory>();
+        services.AddScoped<CompanyScopes>();
         services.TryAddSingleton(TimeProvider.System);
 
         // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.
         services.AddIntegrationHandler<CompanyChangedHandler>(ConsolidationEvents.CompanyChanged);
+        services.AddIntegrationHandler<AccountChangedHandler>(ConsolidationEvents.AccountChanged);
+        services.AddIntegrationHandler<JournalPostedHandler>(ConsolidationEvents.JournalPosted);
 
         services.AddMediatorSourceGen();
         return services;

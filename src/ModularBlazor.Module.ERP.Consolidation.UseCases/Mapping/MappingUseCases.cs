@@ -1,4 +1,5 @@
 using ModularBlazor.Module.ERP.Consolidation.Core;
+using ModularBlazor.Module.ERP.Consolidation.Core.BalanceAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
@@ -32,8 +33,12 @@ public sealed class ListMappingsHandler(IReadRepository<Group> groups, IReadRepo
 
 public sealed record SetMappingCommand(string Group, MappingInput Input) : ICommand<Result<MappingDto>>;
 
-/// <summary>Maps one account of a member company to an active account of the group's chart; mapping an account again changes where it reports.</summary>
-public sealed class SetMappingHandler(IReadRepository<Group> groups, IReadRepository<GroupAccount> accounts, IRepository<AccountMapping> mappings) : ICommandHandler<SetMappingCommand, Result<MappingDto>>
+/// <summary>
+/// Maps one account of a member company to an active account of the group's chart; mapping an account again changes where it reports. A header account of the company's chart (one that
+/// takes no postings) cannot be mapped. An account this module has not heard of yet is accepted.
+/// </summary>
+public sealed class SetMappingHandler(
+    IReadRepository<Group> groups, IReadRepository<GroupAccount> accounts, IRepository<AccountMapping> mappings, IReadRepository<MemberAccountCopy> memberAccounts) : ICommandHandler<SetMappingCommand, Result<MappingDto>>
 {
     public async ValueTask<Result<MappingDto>> Handle(SetMappingCommand command, CancellationToken ct)
     {
@@ -47,6 +52,8 @@ public sealed class SetMappingHandler(IReadRepository<Group> groups, IReadReposi
         if (target is null) return Result<MappingDto>.NotFound($"There is no account {input.GroupAccount} in the group {groupCode}.");
         if (!target.IsActive) return Result<MappingDto>.Conflict($"The account {target.Code} is switched off, so nothing can be mapped to it.");
         var fresh = AccountMapping.Create(groupCode, company, input.MemberAccount, target.Code);
+        if (await memberAccounts.FirstOrDefaultAsync(new MemberAccountByCodeSpec(company, fresh.MemberAccount), ct) is { IsGroup: true })
+            return Result<MappingDto>.Invalid(new ValidationError($"{fresh.MemberAccount} is a header account of {company}; map the accounts under it."));
         if (await mappings.FirstOrDefaultAsync(new MappingOfAccountSpec(groupCode, company, fresh.MemberAccount), ct) is { } existing)
         {
             existing.MapTo(target.Code);

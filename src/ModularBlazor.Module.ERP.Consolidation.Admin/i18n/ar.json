@@ -60,5 +60,12 @@
   "your account lacks the permission for this (erp-consolidation.* in this tenant).": "حسابك لا يملك الصلاحية لهذا (erp-consolidation.* في هذه الجهة).",
   "not found.": "غير موجود.",
   "someone changed it meanwhile. Reload and try again.": "غيّره شخص آخر في هذه الأثناء. أعد التحميل وحاول من جديد.",
-  "The gateway is not reachable ({0}).": "تعذّر الوصول إلى البوابة ({0})."
+  "The gateway is not reachable ({0}).": "تعذّر الوصول إلى البوابة ({0}).",
+  "Company accounts": "حسابات الشركات",
+  "Only accounts with postings and no mapping": "الحسابات التي عليها حركة ولم تُربط فقط",
+  "Debit": "مدين",
+  "Credit": "دائن",
+  "Map": "ربط",
+  "Every account with postings is mapped.": "كل حساب عليه حركة مربوط.",
+  "No accounts yet. Run Finance's replay for the member companies.": "لا حسابات بعد. شغّل إعادة إرسال المالية للشركات الأعضاء."
 }

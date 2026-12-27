@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModularBlazor.Module.ERP.Consolidation.Core;
+using ModularBlazor.Module.ERP.Consolidation.Core.BalanceAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
@@ -71,5 +72,43 @@ public sealed class AccountMappingConfiguration : IEntityTypeConfiguration<Accou
         mapping.Property(m => m.GroupAccountCode).HasMaxLength(Rules.PartyCodeMaxLength);
         mapping.HasIndex(m => new { m.TenantId, m.GroupCode, m.CompanyCode, m.MemberAccount }).IsUnique();
         mapping.HasIndex(m => new { m.TenantId, m.GroupCode, m.GroupAccountCode });
+    }
+}
+
+public sealed class MemberAccountCopyConfiguration : IEntityTypeConfiguration<MemberAccountCopy>
+{
+    public void Configure(EntityTypeBuilder<MemberAccountCopy> account)
+    {
+        account.ToTable("member_accounts");
+        account.Property(a => a.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        account.Property(a => a.Code).HasMaxLength(Rules.PartyCodeMaxLength);
+        account.Property(a => a.NameEn).HasMaxLength(Rules.NameMaxLength);
+        account.Property(a => a.NameAr).HasMaxLength(Rules.NameMaxLength);
+        account.Property(a => a.Type).HasMaxLength(20);
+        account.HasIndex(a => new { a.TenantId, a.CompanyCode, a.Code }).IsUnique();
+    }
+}
+
+public sealed class MemberBalanceConfiguration : IEntityTypeConfiguration<MemberBalance>
+{
+    public void Configure(EntityTypeBuilder<MemberBalance> balance)
+    {
+        balance.ToTable("member_balances");
+        balance.Property(b => b.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        balance.Property(b => b.Account).HasMaxLength(Rules.PartyCodeMaxLength);
+        balance.Property(b => b.Debit).HasPrecision(18, 2);
+        balance.Property(b => b.Credit).HasPrecision(18, 2);
+        balance.HasIndex(b => new { b.TenantId, b.CompanyCode, b.Account, b.Year, b.Month }).IsUnique();
+    }
+}
+
+public sealed class JournalMarkConfiguration : IEntityTypeConfiguration<JournalMark>
+{
+    public void Configure(EntityTypeBuilder<JournalMark> mark)
+    {
+        mark.ToTable("journal_marks");
+        mark.Property(m => m.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        mark.Property(m => m.Number).HasMaxLength(50);
+        mark.HasIndex(m => new { m.TenantId, m.CompanyCode, m.Number }).IsUnique();
     }
 }
