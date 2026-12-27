@@ -79,5 +79,21 @@
   "Group total": "Group total",
   "Nothing to show yet.": "Nothing to show yet.",
   "closing rate": "closing rate",
-  "average rate": "average rate"
+  "average rate": "average rate",
+  "Eliminations": "Eliminations",
+  "New elimination": "New elimination",
+  "Edit elimination": "Edit elimination",
+  "Debit account": "Debit account",
+  "Credit account": "Credit account",
+  "No eliminations yet.": "No eliminations yet.",
+  "The entry debits the first account (usually a credit balance: payable, sales) and credits the second (usually a debit balance: receivable, purchases).": "The entry debits the first account (usually a credit balance: payable, sales) and credits the second (usually a debit balance: receivable, purchases).",
+  "The translation under these figures is not complete (missing rates or unmapped accounts); see the Translation screen.": "The translation under these figures is not complete (missing rates or unmapped accounts); see the Translation screen.",
+  "Eliminations for {0}-{1}": "Eliminations for {0}-{1}",
+  "Debit side": "Debit side",
+  "Credit side": "Credit side",
+  "Eliminated": "Eliminated",
+  "Difference": "Difference",
+  "Entries": "Entries",
+  "Nothing to eliminate.": "Nothing to eliminate.",
+  "No active eliminations.": "No active eliminations."
 }

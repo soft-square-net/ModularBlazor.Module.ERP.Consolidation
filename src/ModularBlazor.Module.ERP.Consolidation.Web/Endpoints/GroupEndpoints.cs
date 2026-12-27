@@ -1,5 +1,6 @@
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Balances;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Chart;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Eliminations;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Groups;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Mapping;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
@@ -13,6 +14,8 @@ public static class GroupEndpoints
     public sealed record GroupEdit(int Version, GroupInput Input);
     public sealed record NewAccount(AccountInput Input);
     public sealed record AccountEdit(int Version, AccountInput Input);
+    public sealed record NewRule(RuleInput Input);
+    public sealed record RuleEdit(int Version, RuleInput Input);
     public sealed record NewMapping(MappingInput Input);
 
     public static void Map(IEndpointRouteBuilder group)
@@ -31,6 +34,11 @@ public static class GroupEndpoints
         group.MapGet("/{code}/mapping", ListMappingsAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListMappings");
         group.MapGet("/{code}/accounts", ListMemberAccountsAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListMemberAccounts");
         group.MapGet("/{code}/translation", GetTranslationAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_GetTranslation");
+        group.MapGet("/{code}/eliminations", ListRulesAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListEliminationRules");
+        group.MapGet("/{code}/eliminations/result", GetEliminationsAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_GetEliminations");
+        group.MapPost("/{code}/eliminations", CreateRuleAsync).RequirePermission(ConsolidationPermissions.EliminationsWrite).WithName("Consolidation_CreateEliminationRule");
+        group.MapPut("/{code}/eliminations/{rule}", UpdateRuleAsync).RequirePermission(ConsolidationPermissions.EliminationsWrite).WithName("Consolidation_UpdateEliminationRule");
+        group.MapDelete("/{code}/eliminations/{rule}", DeleteRuleAsync).RequirePermission(ConsolidationPermissions.EliminationsWrite).WithName("Consolidation_DeleteEliminationRule");
         group.MapPost("/{code}/mapping", SetMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_SetMapping");
         group.MapDelete("/{code}/mapping/{id:int}", DeleteMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_DeleteMapping");
     }
@@ -76,6 +84,23 @@ public static class GroupEndpoints
     /// <param name="month">The month of the period, 1 to 12; the figures run to its last day.</param>
     private static async Task<Results<Ok<TranslationDto>, ProblemHttpResult>> GetTranslationAsync(string code, int year, int month, ISender sender, CancellationToken ct) =>
         (await sender.Send(new GetTranslationQuery(code, year, month), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<IReadOnlyList<EliminationRuleDto>>, ProblemHttpResult>> ListRulesAsync(string code, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ListEliminationRulesQuery(code), ct)).ToOkResult();
+
+    /// <param name="year">The year of the period.</param>
+    /// <param name="month">The month of the period, 1 to 12.</param>
+    private static async Task<Results<Ok<EliminationsDto>, ProblemHttpResult>> GetEliminationsAsync(string code, int year, int month, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new GetEliminationsQuery(code, year, month), ct)).ToOkResult();
+
+    private static async Task<Results<Created<EliminationRuleDto>, ProblemHttpResult>> CreateRuleAsync(string code, NewRule b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new CreateEliminationRuleCommand(code, b.Input), ct)).ToCreatedResult(x => $"groups/{x.GroupCode}/eliminations/{x.Code}");
+
+    private static async Task<Results<Ok<EliminationRuleDto>, ProblemHttpResult>> UpdateRuleAsync(string code, string rule, RuleEdit b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new UpdateEliminationRuleCommand(code, rule, b.Version, b.Input), ct)).ToOkResult();
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteRuleAsync(string code, string rule, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new DeleteEliminationRuleCommand(code, rule), ct)).ToNoContentResult();
 
     private static async Task<Results<Ok<MappingDto>, ProblemHttpResult>> SetMappingAsync(string code, NewMapping b, ISender sender, CancellationToken ct) =>
         (await sender.Send(new SetMappingCommand(code, b.Input), ct)).ToOkResult();

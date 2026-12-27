@@ -1,0 +1,237 @@
+@page "/erp-consolidation/eliminations"
+@inherits ConsolidationPageBase
+
+@* A group's intercompany elimination rules and, for a month, the entries they make. Small tables with an action per row and plain forms (MudTail's data table has row click only). *@
+
+<PageHeader Title="@L["Eliminations"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="ShowAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Group"]
+        <select id="rp-group" class="mud-input-slot" value="@_group" @onchange="ChooseGroupAsync" disabled="@Busy">
+          @foreach (var g in _groups)
+          {
+            <option value="@g.Code">@($"{g.Code} - {Name(g.NameEn, g.NameAr)}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Year"]<input id="rp-year" class="mud-input-slot" type="number" min="2000" max="2100" @bind="_year" disabled="@Busy" /></label>
+      <label class="rp-field">@L["Month"]<input id="rp-month" class="mud-input-slot" type="number" min="1" max="12" @bind="_month" disabled="@Busy" /></label>
+      <button type="submit" id="rp-show" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _group.Length == 0)">@L["Show"]</button>
+      <button type="button" id="rp-new" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="NewRule" disabled="@(Busy || _group.Length == 0)">@L["New elimination"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-rules-card">
+    @if (_rules.Count > 0)
+    {
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-rules">
+          <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th>@L["Debit account"]</th><th>@L["Credit account"]</th><th>@L["Status"]</th><th></th></tr></thead>
+          <tbody>
+            @foreach (var r in _rules)
+            {
+              <tr data-rule="@r.Code">
+                <td><bdi dir="ltr">@r.Code</bdi></td>
+                <td>@Name(r.NameEn, r.NameAr)</td>
+                <td><bdi dir="ltr">@r.DebitAccount</bdi></td>
+                <td><bdi dir="ltr">@r.CreditAccount</bdi></td>
+                <td>@(r.IsActive ? L["Active"] : L["Switched off"])</td>
+                <td class="rp-row-actions-cell">
+                  <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-r-edit" @onclick="() => EditRule(r)" disabled="@Busy">@L["Edit"]</button>
+                  <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small rp-r-delete" @onclick="() => DeleteAsync(r)" disabled="@Busy">@L["Delete"]</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    else { <p class="rp-muted" id="rp-no-rules">@L["No eliminations yet."]</p> }
+  </section>
+
+  @if (_form is { } f)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-rule-form-card">
+      <h2 class="mud-typography mud-typography-h6">@(f.Existing ? L["Edit elimination"] : L["New elimination"])</h2>
+      <p class="rp-muted">@L["The entry debits the first account (usually a credit balance: payable, sales) and credits the second (usually a debit balance: receivable, purchases)."]</p>
+      <form id="rp-rule-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <div class="rp-form">
+          <label class="rp-field">@L["Code"]<input id="rp-r-code" class="mud-input-slot" dir="ltr" required maxlength="30" disabled="@f.Existing" @bind="f.Code" /></label>
+          <label class="rp-field">@L["Name (English)"]<input id="rp-r-name-en" class="mud-input-slot" dir="ltr" maxlength="200" @bind="f.NameEn" /></label>
+          <label class="rp-field">@L["Name (Arabic)"]<input id="rp-r-name-ar" class="mud-input-slot" dir="rtl" maxlength="200" @bind="f.NameAr" /></label>
+          <label class="rp-field">@L["Debit account"]
+            <select id="rp-r-debit" class="mud-input-slot" required @bind="f.DebitAccount">
+              <option value=""></option>
+              @foreach (var a in _chart) { <option value="@a.Code">@($"{a.Code} - {Name(a.NameEn, a.NameAr)}")</option> }
+            </select>
+          </label>
+          <label class="rp-field">@L["Credit account"]
+            <select id="rp-r-credit" class="mud-input-slot" required @bind="f.CreditAccount">
+              <option value=""></option>
+              @foreach (var a in _chart) { <option value="@a.Code">@($"{a.Code} - {Name(a.NameEn, a.NameAr)}")</option> }
+            </select>
+          </label>
+          @if (f.Existing)
+          {
+            <label class="rp-field rp-check"><input id="rp-r-active" type="checkbox" @bind="f.IsActive" />@L["Active"]</label>
+          }
+        </div>
+        <div class="rp-row-actions">
+          <button type="submit" id="rp-r-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _form = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (_result is { } e)
+  {
+    @if (!e.Complete)
+    {
+      <p class="mud-typography mud-typography-body2 rp-error" id="rp-incomplete" role="alert">@L["The translation under these figures is not complete (missing rates or unmapped accounts); see the Translation screen."]</p>
+    }
+    @if (e.Restricted)
+    {
+      <p class="mud-typography mud-typography-body2 rp-muted" id="rp-restricted">@L["Only the companies you may read are shown."]</p>
+    }
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-result-card">
+      <h2 class="mud-typography mud-typography-h6">@string.Format(L["Eliminations for {0}-{1}"].Value, e.Year, e.Month.ToString("00"))</h2>
+      @if (e.Rules.Count > 0)
+      {
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-outcomes">
+            <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th class="rp-num">@L["Debit side"] (@e.Currency)</th><th class="rp-num">@L["Credit side"] (@e.Currency)</th><th class="rp-num">@L["Eliminated"]</th><th class="rp-num">@L["Difference"]</th></tr></thead>
+            <tbody>
+              @foreach (var o in e.Rules)
+              {
+                <tr data-outcome="@o.Code" class="@(o.Difference != 0m ? "rp-difference" : null)">
+                  <td><bdi dir="ltr">@o.Code</bdi></td>
+                  <td>@Name(o.NameEn, o.NameAr)</td>
+                  <td class="rp-num" dir="ltr">@o.DebitSide.ToString("N2")</td>
+                  <td class="rp-num" dir="ltr">@o.CreditSide.ToString("N2")</td>
+                  <td class="rp-num" dir="ltr">@o.Eliminated.ToString("N2")</td>
+                  <td class="rp-num" dir="ltr"><strong>@o.Difference.ToString("N2")</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <h3 class="mud-typography mud-typography-subtitle1">@L["Entries"]</h3>
+        @if (e.Entries.Count > 0)
+        {
+          <table class="rp-table" id="rp-entries">
+            <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th class="rp-num">@L["Debit"]</th><th class="rp-num">@L["Credit"]</th></tr></thead>
+            <tbody>
+              @foreach (var x in e.Entries)
+              {
+                <tr data-entry="@x.Account">
+                  <td><bdi dir="ltr">@x.Account</bdi></td>
+                  <td>@Name(x.NameEn, x.NameAr)</td>
+                  <td class="rp-num" dir="ltr">@(x.Amount > 0m ? x.Amount.ToString("N2") : "")</td>
+                  <td class="rp-num" dir="ltr">@(x.Amount < 0m ? (-x.Amount).ToString("N2") : "")</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        else { <p class="rp-muted" id="rp-no-entries">@L["Nothing to eliminate."]</p> }
+      }
+      else { <p class="rp-muted" id="rp-no-outcomes">@L["No active eliminations."]</p> }
+    </section>
+  }
+</div>
+
+@code {
+  private sealed class RuleForm
+  {
+    public bool Existing { get; set; }
+    public int Version { get; set; }
+    public string Code { get; set; } = "";
+    public string NameEn { get; set; } = "";
+    public string NameAr { get; set; } = "";
+    public string DebitAccount { get; set; } = "";
+    public string CreditAccount { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+  }
+
+  private List<GroupDto> _groups = [];
+  private string _group = "";
+  private int _year = DateTime.Today.Year;
+  private int _month = DateTime.Today.Month;
+  private List<EliminationRuleDto> _rules = [];
+  private List<GroupAccountDto> _chart = [];
+  private EliminationsDto? _result;
+  private RuleForm? _form;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _groups = [.. await Api.ListGroupsAsync(null)];
+      _group = _groups.FirstOrDefault()?.Code ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task ChooseGroupAsync(ChangeEventArgs e)
+  {
+    _group = e.Value?.ToString() ?? "";
+    _form = null;
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    if (_group.Length == 0) return;
+    await RunAsync(async () =>
+    {
+      _rules = [.. await Api.ListEliminationRulesAsync(_group)];
+      _chart = [.. (await Api.ListChartAsync(_group)).Where(a => a.IsActive)];
+      _result = await Api.GetEliminationsAsync(_group, _year, _month);
+    });
+  }
+
+  private async Task ShowAsync()
+  {
+    if (_group.Length == 0) return;
+    _result = null;
+    await RunAsync(async () => _result = await Api.GetEliminationsAsync(_group, _year, _month));
+  }
+
+  private void NewRule() => _form = new RuleForm();
+
+  private void EditRule(EliminationRuleDto r) =>
+    _form = new RuleForm { Existing = true, Version = r.Version, Code = r.Code, NameEn = r.NameEn, NameAr = r.NameAr, DebitAccount = r.DebitAccount, CreditAccount = r.CreditAccount, IsActive = r.IsActive };
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } f) return;
+    var input = new RuleInput { Code = f.Code, NameEn = f.NameEn, NameAr = f.NameAr, DebitAccount = f.DebitAccount, CreditAccount = f.CreditAccount, IsActive = f.IsActive };
+    var saved = await RunAsync(async () =>
+    {
+      if (f.Existing) await Api.UpdateEliminationRuleAsync(_group, f.Code, new RuleEdit { Version = f.Version, Input = input });
+      else await Api.CreateEliminationRuleAsync(_group, new NewRule { Input = input });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _form = null;
+    });
+    if (saved) await LoadAsync();
+  }
+
+  private async Task DeleteAsync(EliminationRuleDto r)
+  {
+    var deleted = await RunAsync(async () =>
+    {
+      await Api.DeleteEliminationRuleAsync(_group, r.Code);
+      await MudTail.ToastAsync(L["Deleted."], "success");
+    });
+    if (deleted) await LoadAsync();
+  }
+}

@@ -1,3 +1,4 @@
+using ModularBlazor.Module.ERP.Consolidation.Core.EliminationAggregate;
 using soft.square.net.WebApi.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 using ModularBlazor.Module.ERP.Consolidation.Core.BalanceAggregate;
@@ -135,7 +136,7 @@ public sealed class GroupTests(PostgreSqlDatabase database) : IClassFixture<Post
         (await AddAccountAsync(context, "NILE", "1000")).IsSuccess.ShouldBeTrue();
         (await AddAccountAsync(context, "nile", "1000")).Status.ShouldBe(ResultStatus.Conflict);
         (await AddAccountAsync(context, "NOPE", "1000")).Status.ShouldBe(ResultStatus.NotFound);
-        var delete = new DeleteAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context));
+        var delete = new DeleteAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context), new EfRepository<EliminationRule>(context));
         (await delete.Handle(new DeleteAccountCommand("NILE", "1000"), Ct)).IsSuccess.ShouldBeTrue();
         (await context.GroupAccounts.CountAsync(Ct)).ShouldBe(0);
     }
@@ -148,8 +149,8 @@ public sealed class GroupTests(PostgreSqlDatabase database) : IClassFixture<Post
         await AddAccountAsync(context, "NILE", "1000");
         await AddAccountAsync(context, "NILE", "1100");
         await MapAsync(context, "NILE", "HQ", "A-1", "1000");
-        var update = new UpdateAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context));
-        var delete = new DeleteAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context));
+        var update = new UpdateAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context), new EfRepository<EliminationRule>(context));
+        var delete = new DeleteAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context), new EfRepository<EliminationRule>(context));
 
         (await update.Handle(new UpdateAccountCommand("NILE", "1000", 0, new AccountInput(null, "Cash", null, "asset", false)), Ct)).Status.ShouldBe(ResultStatus.Conflict);
         (await delete.Handle(new DeleteAccountCommand("NILE", "1000"), Ct)).Status.ShouldBe(ResultStatus.Conflict);
@@ -188,7 +189,7 @@ public sealed class GroupTests(PostgreSqlDatabase database) : IClassFixture<Post
         await using var context = await TenantAsync("grp9", ("HQ", "EGP", true), ("BR", "USD", true), ("EU", "EUR", true));
         await CreateAsync(context, Input());
         await AddAccountAsync(context, "NILE", "1000");
-        await new UpdateAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context))
+        await new UpdateAccountHandler(new EfRepository<GroupAccount>(context), new EfRepository<AccountMapping>(context), new EfRepository<EliminationRule>(context))
             .Handle(new UpdateAccountCommand("NILE", "1000", 0, new AccountInput(null, "Cash", null, "asset", false)), Ct);
         await AddAccountAsync(context, "NILE", "1100");
 

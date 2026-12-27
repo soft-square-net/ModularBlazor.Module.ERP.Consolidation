@@ -4,6 +4,7 @@ using ModularBlazor.Module.ERP.Consolidation.Core;
 using ModularBlazor.Module.ERP.Consolidation.Core.BalanceAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
+using ModularBlazor.Module.ERP.Consolidation.Core.EliminationAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.RateAggregate;
@@ -123,5 +124,20 @@ public sealed class RateCopyConfiguration : IEntityTypeConfiguration<RateCopy>
         rate.Property(r => r.To).HasMaxLength(10);
         rate.Property(r => r.Rate).HasPrecision(18, 8);
         rate.HasIndex(r => new { r.TenantId, r.From, r.To, r.Date }).IsUnique();
+    }
+}
+
+public sealed class EliminationRuleConfiguration : IEntityTypeConfiguration<EliminationRule>
+{
+    public void Configure(EntityTypeBuilder<EliminationRule> rule)
+    {
+        rule.ToTable("elimination_rules");
+        rule.Property(r => r.GroupCode).HasMaxLength(Rules.CodeMaxLength);
+        rule.Property(r => r.Code).HasMaxLength(Rules.PartyCodeMaxLength);
+        rule.Property(r => r.NameEn).HasMaxLength(Rules.NameMaxLength);
+        rule.Property(r => r.NameAr).HasMaxLength(Rules.NameMaxLength);
+        rule.Property(r => r.DebitAccount).HasMaxLength(Rules.PartyCodeMaxLength);
+        rule.Property(r => r.CreditAccount).HasMaxLength(Rules.PartyCodeMaxLength);
+        rule.HasIndex(r => new { r.TenantId, r.GroupCode, r.Code }).IsUnique();
     }
 }

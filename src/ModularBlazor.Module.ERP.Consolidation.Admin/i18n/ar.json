@@ -79,5 +79,21 @@
   "Group total": "إجمالي المجموعة",
   "Nothing to show yet.": "لا شيء للعرض بعد.",
   "closing rate": "سعر الإقفال",
-  "average rate": "متوسط السعر"
+  "average rate": "متوسط السعر",
+  "Eliminations": "الاستبعادات",
+  "New elimination": "استبعاد جديد",
+  "Edit elimination": "تعديل الاستبعاد",
+  "Debit account": "الحساب المدين",
+  "Credit account": "الحساب الدائن",
+  "No eliminations yet.": "لا استبعادات بعد.",
+  "The entry debits the first account (usually a credit balance: payable, sales) and credits the second (usually a debit balance: receivable, purchases).": "يجعل القيد الحساب الأول مدينًا (عادةً رصيده دائن: ذمم دائنة، مبيعات) والثاني دائنًا (عادةً رصيده مدين: ذمم مدينة، مشتريات).",
+  "The translation under these figures is not complete (missing rates or unmapped accounts); see the Translation screen.": "الترجمة التي تقوم عليها هذه الأرقام غير مكتملة (أسعار ناقصة أو حسابات غير مربوطة)؛ راجع شاشة الترجمة.",
+  "Eliminations for {0}-{1}": "استبعادات {0}-{1}",
+  "Debit side": "الجانب المدين",
+  "Credit side": "الجانب الدائن",
+  "Eliminated": "المستبعد",
+  "Difference": "الفرق",
+  "Entries": "القيود",
+  "Nothing to eliminate.": "لا شيء للاستبعاد.",
+  "No active eliminations.": "لا استبعادات فعّالة."
 }

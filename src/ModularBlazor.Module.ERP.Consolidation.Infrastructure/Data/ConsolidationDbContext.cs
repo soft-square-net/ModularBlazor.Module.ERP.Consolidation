@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Data;
 using ModularBlazor.Module.ERP.Consolidation.Core.BalanceAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
+using ModularBlazor.Module.ERP.Consolidation.Core.EliminationAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.RateAggregate;
@@ -31,6 +32,7 @@ public sealed class ConsolidationDbContext(DbContextOptions<ConsolidationDbConte
     public DbSet<MemberBalance> MemberBalances => Set<MemberBalance>();
     public DbSet<JournalMark> JournalMarks => Set<JournalMark>();
     public DbSet<RateCopy> Rates => Set<RateCopy>();
+    public DbSet<EliminationRule> EliminationRules => Set<EliminationRule>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

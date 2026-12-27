@@ -60,8 +60,8 @@ public sealed class TranslationTests(PostgreSqlDatabase database) : IClassFixtur
     }
 
     private static GetTranslationHandler Handler(ConsolidationDbContext c, params string[] scopes) =>
-        new(new EfRepository<Group>(c), new EfRepository<CompanyCopy>(c), new EfRepository<GroupAccount>(c), new EfRepository<AccountMapping>(c),
-            new EfRepository<MemberAccountCopy>(c), new EfRepository<MemberBalance>(c), new EfRepository<RateCopy>(c), new CompanyScopes(new TestAccess(scopes)));
+        new(new TranslationReader(new EfRepository<Group>(c), new EfRepository<CompanyCopy>(c), new EfRepository<GroupAccount>(c), new EfRepository<AccountMapping>(c),
+            new EfRepository<MemberAccountCopy>(c), new EfRepository<MemberBalance>(c), new EfRepository<RateCopy>(c), new CompanyScopes(new TestAccess(scopes))));
 
     [Fact]
     public async Task ARateCopyFollowsNewerVersionsIgnoresOlderOnesAndKeepsARemovedRateAsMarked()

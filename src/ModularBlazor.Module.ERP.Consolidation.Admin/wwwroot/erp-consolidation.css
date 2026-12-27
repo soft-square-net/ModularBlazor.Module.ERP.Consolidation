@@ -21,3 +21,4 @@
 .rp-table th, .rp-table td { padding: 4px 6px; border-block-end: 1px solid var(--mud-palette-lines-default); text-align: start; white-space: nowrap; }
 .rp-table .rp-num { text-align: end; }
 .rp-row-actions-cell { white-space: nowrap; }
+.rp-difference td { color: var(--mud-palette-warning-darken, var(--mud-palette-warning)); }

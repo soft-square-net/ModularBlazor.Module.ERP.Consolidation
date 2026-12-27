@@ -82,6 +82,15 @@ public sealed class FakeApi : HttpMessageHandler
               "reserve": { "code": "", "nameEn": "Translation reserve", "nameAr": "احتياطي الترجمة", "type": "equity", "members": [ { "companyCode": "BR", "amount": 0 }, { "companyCode": "HQ", "amount": -5 } ], "total": -5 },
               "missing": [ { "from": "EGP", "to": "USD", "kind": "average", "period": "2027-01" } ] }
             """,
+        ["/api/erp-consolidation/groups/NILE/eliminations"] = """
+            [ { "id": 1, "groupCode": "NILE", "code": "BAL", "nameEn": "Balances", "nameAr": "أرصدة", "debitAccount": "2500", "creditAccount": "1500", "isActive": true, "version": 0 } ]
+            """,
+        ["/api/erp-consolidation/groups/NILE/eliminations/result"] = """
+            { "group": "NILE", "currency": "USD", "year": 2027, "month": 1, "complete": true, "restricted": false,
+              "rules": [ { "code": "BAL", "nameEn": "Balances", "nameAr": "أرصدة", "debitAccount": "2500", "creditAccount": "1500", "debitSide": 100, "creditSide": 120, "eliminated": 100, "difference": 20 } ],
+              "entries": [ { "account": "1500", "nameEn": "IC receivable", "nameAr": "ذمم مدينة", "amount": -100 }, { "account": "2500", "nameEn": "IC payable", "nameAr": "ذمم دائنة", "amount": 100 } ] }
+            """,
+        ["POST /api/erp-consolidation/groups/NILE/eliminations"] = """{ "id": 2, "groupCode": "NILE", "code": "TRADE", "nameEn": "Trade", "nameAr": "", "debitAccount": "4900", "creditAccount": "5900", "isActive": true, "version": 0 }""",
         ["/api/erp-consolidation/groups/NILE/mapping"] = """
             [ { "id": 5, "groupCode": "NILE", "companyCode": "HQ", "memberAccount": "A-1", "groupAccountCode": "1000", "groupAccountNameEn": "Cash", "groupAccountNameAr": "النقدية" } ]
             """,

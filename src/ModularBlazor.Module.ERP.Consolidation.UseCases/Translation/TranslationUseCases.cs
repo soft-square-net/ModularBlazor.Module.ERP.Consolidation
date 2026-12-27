@@ -33,14 +33,13 @@ public sealed record GetTranslationQuery(string Group, int Year, int Month) : IQ
 
 /// <summary>
 /// A group's members translated into the group currency to the end of a month (see <see cref="Translator"/> for the rules). Only members the caller holds <c>groups.read</c> for are in it;
-/// the others are left out and <c>Restricted</c> says so. Nothing is stored: it is worked out from the copies each time.
+/// the others are left out and <c>Restricted</c> says so. Nothing is stored: it is worked out from the copies each time. The eliminations (G3) build on it.
 /// </summary>
-public sealed class GetTranslationHandler(
+public sealed class TranslationReader(
     IReadRepository<Group> groups, IReadRepository<CompanyCopy> companies, IReadRepository<GroupAccount> chart, IReadRepository<AccountMapping> mappings,
     IReadRepository<MemberAccountCopy> memberAccounts, IReadRepository<MemberBalance> balances, IReadRepository<RateCopy> rates, CompanyScopes scopes)
-    : IQueryHandler<GetTranslationQuery, Result<TranslationDto>>
 {
-    public async ValueTask<Result<TranslationDto>> Handle(GetTranslationQuery query, CancellationToken ct)
+    public async Task<Result<TranslationDto>> ReadAsync(GetTranslationQuery query, CancellationToken ct)
     {
         if (query.Year is < 2000 or > 2100 || query.Month is < 1 or > 12) return Result<TranslationDto>.Invalid(new ValidationError("Choose a year from 2000 and a month from 1 to 12."));
         var group = await groups.FirstOrDefaultAsync(new GroupByCodeSpec(Rules.Code(query.Group), false), ct);
@@ -96,4 +95,9 @@ public sealed class GetTranslationHandler(
             Line("", "Results of earlier years", "نتائج السنوات السابقة", "equity", t => t.PriorYears),
             Line("", "Translation reserve", "احتياطي الترجمة", "equity", t => t.Reserve), distinctMissing));
     }
+}
+
+public sealed class GetTranslationHandler(TranslationReader reader) : IQueryHandler<GetTranslationQuery, Result<TranslationDto>>
+{
+    public async ValueTask<Result<TranslationDto>> Handle(GetTranslationQuery query, CancellationToken ct) => await reader.ReadAsync(query, ct);
 }
