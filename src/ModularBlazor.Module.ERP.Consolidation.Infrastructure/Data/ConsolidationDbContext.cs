@@ -7,6 +7,7 @@ using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
+using ModularBlazor.Module.ERP.Consolidation.Core.RateAggregate;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Infrastructure.Data;
 
@@ -29,6 +30,7 @@ public sealed class ConsolidationDbContext(DbContextOptions<ConsolidationDbConte
     public DbSet<MemberAccountCopy> MemberAccounts => Set<MemberAccountCopy>();
     public DbSet<MemberBalance> MemberBalances => Set<MemberBalance>();
     public DbSet<JournalMark> JournalMarks => Set<JournalMark>();
+    public DbSet<RateCopy> Rates => Set<RateCopy>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

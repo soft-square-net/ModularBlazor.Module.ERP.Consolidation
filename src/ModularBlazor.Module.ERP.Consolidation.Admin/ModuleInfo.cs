@@ -13,3 +13,4 @@ using soft.square.net.ModularBlazor.Abstractions.Shell;
 [assembly: MenuLink("erp-consolidation-groups", "Groups", "erp-consolidation/groups", Parent = "consolidation", Order = 1)]
 [assembly: MenuLink("erp-consolidation-chart", "Chart of accounts", "erp-consolidation/chart", Parent = "consolidation", Order = 2)]
 [assembly: MenuLink("erp-consolidation-mapping", "Account mapping", "erp-consolidation/mapping", Parent = "consolidation", Order = 3)]
+[assembly: MenuLink("erp-consolidation-translation", "Translation", "erp-consolidation/translation", Parent = "consolidation", Order = 4)]

@@ -67,5 +67,17 @@
   "Credit": "Credit",
   "Map": "Map",
   "Every account with postings is mapped.": "Every account with postings is mapped.",
-  "No accounts yet. Run Finance's replay for the member companies.": "No accounts yet. Run Finance's replay for the member companies."
+  "No accounts yet. Run Finance's replay for the member companies.": "No accounts yet. Run Finance's replay for the member companies.",
+  "Translation": "Translation",
+  "Year": "Year",
+  "Month": "Month",
+  "Show": "Show",
+  "Only the companies you may read are shown.": "Only the companies you may read are shown.",
+  "{0} accounts with postings have no mapping; they are not in these figures.": "{0} accounts with postings have no mapping; they are not in these figures.",
+  "These rates are missing; the amounts that need them count as zero:": "These rates are missing; the amounts that need them count as zero:",
+  "The company {0} is not known yet.": "The company {0} is not known yet.",
+  "Group total": "Group total",
+  "Nothing to show yet.": "Nothing to show yet.",
+  "closing rate": "closing rate",
+  "average rate": "average rate"
 }

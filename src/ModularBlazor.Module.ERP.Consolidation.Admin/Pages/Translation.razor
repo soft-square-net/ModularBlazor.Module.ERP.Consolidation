@@ -1,0 +1,121 @@
+@page "/erp-consolidation/translation"
+@inherits ConsolidationPageBase
+
+@* A group's members translated into the group currency to the end of a month: a table with a column per member, so plain markup (MudTail's data table has row click only). *@
+
+<PageHeader Title="@L["Translation"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Group"]
+        <select id="rp-group" class="mud-input-slot" value="@_group" @onchange="ChooseGroupAsync" disabled="@Busy">
+          @foreach (var g in _groups)
+          {
+            <option value="@g.Code">@($"{g.Code} - {Name(g.NameEn, g.NameAr)}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Year"]
+        <input id="rp-year" class="mud-input-slot" type="number" min="2000" max="2100" @bind="_year" disabled="@Busy" />
+      </label>
+      <label class="rp-field">@L["Month"]
+        <input id="rp-month" class="mud-input-slot" type="number" min="1" max="12" @bind="_month" disabled="@Busy" />
+      </label>
+      <button type="submit" id="rp-show" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _group.Length == 0)">@L["Show"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  @if (_result is { } t)
+  {
+    @if (t.Restricted)
+    {
+      <p class="mud-typography mud-typography-body2 rp-muted" id="rp-restricted">@L["Only the companies you may read are shown."]</p>
+    }
+    @if (t.UnmappedCount > 0)
+    {
+      <p class="mud-typography mud-typography-body2 rp-error" id="rp-unmapped" role="alert">@string.Format(L["{0} accounts with postings have no mapping; they are not in these figures."].Value, t.UnmappedCount)</p>
+    }
+    @if (t.Missing.Count > 0)
+    {
+      <div class="rp-error" id="rp-missing" role="alert">
+        <p class="mud-typography mud-typography-body2">@L["These rates are missing; the amounts that need them count as zero:"]</p>
+        <ul>
+          @foreach (var m in t.Missing)
+          {
+            <li data-pair="@($"{m.From}/{m.To} {m.Kind} {m.Period}")">@(m.Kind == "currency" ? string.Format(L["The company {0} is not known yet."].Value, m.From) : $"{m.From}/{m.To} - {KindText(m.Kind)} {m.Period}")</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-translation-card">
+      @if (t.Members.Count > 0)
+      {
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-translation">
+            <thead>
+              <tr>
+                <th>@L["Code"]</th><th>@L["Name"]</th>
+                @foreach (var m in t.Members) { <th class="rp-num"><bdi dir="ltr">@m.CompanyCode</bdi> (@m.Currency)</th> }
+                <th class="rp-num">@L["Group total"] (@t.Currency)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach (var line in t.Lines) { @Row(line, "line") }
+              @Row(t.PriorYears, "prior")
+              @Row(t.Reserve, "reserve")
+            </tbody>
+          </table>
+        </div>
+      }
+      else { <p class="rp-muted" id="rp-no-members">@L["Nothing to show yet."]</p> }
+    </section>
+  }
+</div>
+
+@code {
+  private List<GroupDto> _groups = [];
+  private string _group = "";
+  private int _year = DateTime.Today.Year;
+  private int _month = DateTime.Today.Month;
+  private TranslationDto? _result;
+
+  private RenderFragment Row(TranslationLineDto line, string kind) => @<tr data-line="@(kind == "line" ? line.Code : kind)">
+    <td><bdi dir="ltr">@line.Code</bdi></td>
+    <td>@Name(line.NameEn, line.NameAr)</td>
+    @foreach (var m in line.Members) { <td class="rp-num" dir="ltr">@m.Amount.ToString("N2")</td> }
+    <td class="rp-num" dir="ltr"><strong>@line.Total.ToString("N2")</strong></td>
+  </tr>;
+
+  private string KindText(string kind) => kind == "closing" ? L["closing rate"].Value : L["average rate"].Value;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _groups = [.. await Api.ListGroupsAsync(null)];
+      _group = _groups.FirstOrDefault()?.Code ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task ChooseGroupAsync(ChangeEventArgs e)
+  {
+    _group = e.Value?.ToString() ?? "";
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    if (_group.Length == 0) return;
+    _result = null;
+    await RunAsync(async () => _result = await Api.GetTranslationAsync(_group, _year, _month));
+  }
+}

@@ -13,6 +13,6 @@ public sealed class PermissionsAndEvents
     }
 
     [Fact]
-    public void TheCompanyAccountAndJournalEventsAreRead() =>
-        ConsolidationEvents.Subscriptions.ShouldBe(["erp-masterdata.company-changed.v1", "erp-finance.account-changed.v1", "erp-finance.journal-posted.v1"]);
+    public void TheCompanyAccountJournalAndRateEventsAreRead() =>
+        ConsolidationEvents.Subscriptions.ShouldBe(["erp-masterdata.company-changed.v1", "erp-finance.account-changed.v1", "erp-finance.journal-posted.v1", "erp-masterdata.exchange-rate-changed.v1"]);
 }

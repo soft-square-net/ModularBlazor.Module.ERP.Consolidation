@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Consolidation",
-    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events.",
-    "version": "0.2.0"
+    "description": "ERP group consolidation: groups of companies with their ownership shares, the group chart of accounts and the mapping of member companies' accounts to it. G1: also the members' accounts and monthly postings, read from Finance's events. G2: translation into the group currency from MasterData's rates.",
+    "version": "0.3.0"
   },
   "servers": [
     {
@@ -448,6 +448,54 @@
                   "items": {
                     "$ref": "#/components/schemas/MemberAccountDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-consolidation/groups/{code}/translation": {
+      "get": {
+        "tags": [
+          "Consolidation"
+        ],
+        "operationId": "Consolidation_GetTranslation",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationDto"
                 }
               }
             }
@@ -933,6 +981,22 @@
           }
         }
       },
+      "MemberAmountDto": {
+        "required": [
+          "companyCode",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "MemberInput": {
         "required": [
           "companyCode",
@@ -949,6 +1013,29 @@
           "sharePercent": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "MissingRateDto": {
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "period"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
           }
         }
       },
@@ -982,6 +1069,123 @@
         "properties": {
           "input": {
             "$ref": "#/components/schemas/MappingInput"
+          }
+        }
+      },
+      "TranslationDto": {
+        "required": [
+          "group",
+          "currency",
+          "year",
+          "month",
+          "complete",
+          "unmappedCount",
+          "restricted",
+          "members",
+          "lines",
+          "priorYears",
+          "reserve",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "unmappedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationMemberDto"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationLineDto"
+            }
+          },
+          "priorYears": {
+            "$ref": "#/components/schemas/TranslationLineDto"
+          },
+          "reserve": {
+            "$ref": "#/components/schemas/TranslationLineDto"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingRateDto"
+            }
+          }
+        }
+      },
+      "TranslationLineDto": {
+        "required": [
+          "code",
+          "nameEn",
+          "nameAr",
+          "type",
+          "members",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberAmountDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "TranslationMemberDto": {
+        "required": [
+          "companyCode",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
           }
         }
       }

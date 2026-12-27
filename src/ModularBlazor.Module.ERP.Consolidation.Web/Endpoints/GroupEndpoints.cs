@@ -2,6 +2,7 @@ using ModularBlazor.Module.ERP.Consolidation.UseCases.Balances;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Chart;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Groups;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Mapping;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Web.Endpoints;
 
@@ -29,6 +30,7 @@ public static class GroupEndpoints
 
         group.MapGet("/{code}/mapping", ListMappingsAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListMappings");
         group.MapGet("/{code}/accounts", ListMemberAccountsAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_ListMemberAccounts");
+        group.MapGet("/{code}/translation", GetTranslationAsync).RequirePermission(ConsolidationPermissions.GroupsRead).WithName("Consolidation_GetTranslation");
         group.MapPost("/{code}/mapping", SetMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_SetMapping");
         group.MapDelete("/{code}/mapping/{id:int}", DeleteMappingAsync).RequirePermission(ConsolidationPermissions.MappingWrite).WithName("Consolidation_DeleteMapping");
     }
@@ -69,6 +71,11 @@ public static class GroupEndpoints
     /// <param name="unmappedOnly">Only accounts with postings that are not mapped yet (header accounts left out).</param>
     private static async Task<Results<Ok<IReadOnlyList<MemberAccountDto>>, ProblemHttpResult>> ListMemberAccountsAsync(string code, ISender sender, CancellationToken ct, string? company = null, bool unmappedOnly = false) =>
         (await sender.Send(new ListMemberAccountsQuery(code, company, unmappedOnly), ct)).ToOkResult();
+
+    /// <param name="year">The year of the period.</param>
+    /// <param name="month">The month of the period, 1 to 12; the figures run to its last day.</param>
+    private static async Task<Results<Ok<TranslationDto>, ProblemHttpResult>> GetTranslationAsync(string code, int year, int month, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new GetTranslationQuery(code, year, month), ct)).ToOkResult();
 
     private static async Task<Results<Ok<MappingDto>, ProblemHttpResult>> SetMappingAsync(string code, NewMapping b, ISender sender, CancellationToken ct) =>
         (await sender.Send(new SetMappingCommand(code, b.Input), ct)).ToOkResult();

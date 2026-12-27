@@ -74,6 +74,14 @@ public sealed class FakeApi : HttpMessageHandler
             [ { "companyCode": "BR", "code": "1010", "nameEn": "Bank", "nameAr": "البنك", "type": "Asset", "isGroup": false, "isActive": true, "debit": 1200.5, "credit": 200, "groupAccount": null },
               { "companyCode": "HQ", "code": "1000", "nameEn": "Assets", "nameAr": "الأصول", "type": "Asset", "isGroup": true, "isActive": true, "debit": 0, "credit": 0, "groupAccount": null } ]
             """,
+        ["/api/erp-consolidation/groups/NILE/translation"] = """
+            { "group": "NILE", "currency": "USD", "year": 2027, "month": 1, "complete": false, "unmappedCount": 2, "restricted": true,
+              "members": [ { "companyCode": "BR", "currency": "USD" }, { "companyCode": "HQ", "currency": "EGP" } ],
+              "lines": [ { "code": "1000", "nameEn": "Cash", "nameAr": "نقد", "type": "asset", "members": [ { "companyCode": "BR", "amount": 200 }, { "companyCode": "HQ", "amount": 50 } ], "total": 250 } ],
+              "priorYears": { "code": "", "nameEn": "Results of earlier years", "nameAr": "نتائج السنوات السابقة", "type": "equity", "members": [ { "companyCode": "BR", "amount": 0 }, { "companyCode": "HQ", "amount": 0 } ], "total": 0 },
+              "reserve": { "code": "", "nameEn": "Translation reserve", "nameAr": "احتياطي الترجمة", "type": "equity", "members": [ { "companyCode": "BR", "amount": 0 }, { "companyCode": "HQ", "amount": -5 } ], "total": -5 },
+              "missing": [ { "from": "EGP", "to": "USD", "kind": "average", "period": "2027-01" } ] }
+            """,
         ["/api/erp-consolidation/groups/NILE/mapping"] = """
             [ { "id": 5, "groupCode": "NILE", "companyCode": "HQ", "memberAccount": "A-1", "groupAccountCode": "1000", "groupAccountNameEn": "Cash", "groupAccountNameAr": "النقدية" } ]
             """,

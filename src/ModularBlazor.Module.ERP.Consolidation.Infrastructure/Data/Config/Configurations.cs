@@ -6,6 +6,7 @@ using ModularBlazor.Module.ERP.Consolidation.Core.ChartAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.GroupAggregate;
 using ModularBlazor.Module.ERP.Consolidation.Core.MappingAggregate;
+using ModularBlazor.Module.ERP.Consolidation.Core.RateAggregate;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Infrastructure.Data.Config;
 
@@ -110,5 +111,17 @@ public sealed class JournalMarkConfiguration : IEntityTypeConfiguration<JournalM
         mark.Property(m => m.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
         mark.Property(m => m.Number).HasMaxLength(50);
         mark.HasIndex(m => new { m.TenantId, m.CompanyCode, m.Number }).IsUnique();
+    }
+}
+
+public sealed class RateCopyConfiguration : IEntityTypeConfiguration<RateCopy>
+{
+    public void Configure(EntityTypeBuilder<RateCopy> rate)
+    {
+        rate.ToTable("exchange_rates");
+        rate.Property(r => r.From).HasMaxLength(10);
+        rate.Property(r => r.To).HasMaxLength(10);
+        rate.Property(r => r.Rate).HasPrecision(18, 8);
+        rate.HasIndex(r => new { r.TenantId, r.From, r.To, r.Date }).IsUnique();
     }
 }

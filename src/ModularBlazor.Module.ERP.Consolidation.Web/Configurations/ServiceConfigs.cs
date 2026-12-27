@@ -6,6 +6,7 @@ using ModularBlazor.Module.ERP.Consolidation.Infrastructure;
 using ModularBlazor.Module.ERP.Consolidation.UseCases;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Balances;
 using ModularBlazor.Module.ERP.Consolidation.UseCases.Companies;
+using ModularBlazor.Module.ERP.Consolidation.UseCases.Translation;
 
 namespace ModularBlazor.Module.ERP.Consolidation.Web.Configurations;
 
@@ -23,6 +24,8 @@ public static class ServiceConfigs
         services.AddIntegrationHandler<CompanyChangedHandler>(ConsolidationEvents.CompanyChanged);
         services.AddIntegrationHandler<AccountChangedHandler>(ConsolidationEvents.AccountChanged);
         services.AddIntegrationHandler<JournalPostedHandler>(ConsolidationEvents.JournalPosted);
+
+        services.AddIntegrationHandler<ExchangeRateChangedHandler>(ConsolidationEvents.ExchangeRateChanged);
 
         services.AddMediatorSourceGen();
         return services;

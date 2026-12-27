@@ -67,5 +67,17 @@
   "Credit": "دائن",
   "Map": "ربط",
   "Every account with postings is mapped.": "كل حساب عليه حركة مربوط.",
-  "No accounts yet. Run Finance's replay for the member companies.": "لا حسابات بعد. شغّل إعادة إرسال المالية للشركات الأعضاء."
+  "No accounts yet. Run Finance's replay for the member companies.": "لا حسابات بعد. شغّل إعادة إرسال المالية للشركات الأعضاء.",
+  "Translation": "الترجمة",
+  "Year": "السنة",
+  "Month": "الشهر",
+  "Show": "عرض",
+  "Only the companies you may read are shown.": "تظهر فقط الشركات المسموح لك بقراءتها.",
+  "{0} accounts with postings have no mapping; they are not in these figures.": "{0} حسابات عليها حركة بلا ربط، وهي غير داخلة في هذه الأرقام.",
+  "These rates are missing; the amounts that need them count as zero:": "هذه الأسعار غير موجودة، والمبالغ التي تحتاجها تُحسب صفراً:",
+  "The company {0} is not known yet.": "الشركة {0} غير معروفة بعد.",
+  "Group total": "إجمالي المجموعة",
+  "Nothing to show yet.": "لا شيء للعرض بعد.",
+  "closing rate": "سعر الإقفال",
+  "average rate": "متوسط السعر"
 }

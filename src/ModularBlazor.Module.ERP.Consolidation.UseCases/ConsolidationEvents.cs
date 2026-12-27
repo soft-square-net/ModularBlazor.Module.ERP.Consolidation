@@ -12,6 +12,9 @@ public static class ConsolidationEvents
     /// <summary>Finance's posted journal entries, added up per account and month.</summary>
     public const string JournalPosted = "erp-finance.journal-posted.v1";
 
+    /// <summary>MasterData's daily exchange rates, for the translation into the group currency.</summary>
+    public const string ExchangeRateChanged = "erp-masterdata.exchange-rate-changed.v1";
+
     /// <summary>The patterns this module handles (the manifest's <c>Subscriptions</c>).</summary>
-    public static IReadOnlyList<string> Subscriptions { get; } = [CompanyChanged, AccountChanged, JournalPosted];
+    public static IReadOnlyList<string> Subscriptions { get; } = [CompanyChanged, AccountChanged, JournalPosted, ExchangeRateChanged];
 }
